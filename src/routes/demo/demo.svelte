@@ -1,6 +1,6 @@
 <script lang="ts">
 	import uform from '$lib/index.js';
-	import type { Params } from '$lib/internal.svelte.js';
+	import type { FormSubmitData } from '$lib/types.js';
 	import Form from './form.svelte';
 
 	let { form, values, sanity, errors, submit, reset } = uform({
@@ -21,7 +21,7 @@
 		}
 	});
 
-	const save = (data: Params) => {
+	const save = ({ data }: FormSubmitData) => {
 		alert(JSON.stringify(data, null, 2));
 	};
 </script>

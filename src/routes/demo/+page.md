@@ -17,7 +17,7 @@
 
 ```ts
 <script>
-	import uform, { type FieldProps } from "@steveesamson/microform";
+	import uform, { type FieldProps, type FormSubmitData } from "@steveesamson/microform";
 
 	let { form, values, sanity, errors, submit, reset } = uform({
 		data: {
@@ -41,7 +41,7 @@
 		}
 	});
 
-	const save = (data: unknown) => {
+	const save = ({ data }: FormSubmitData) => {
 		alert(JSON.stringify(data, null, 2));
 	};
 

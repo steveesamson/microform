@@ -31,7 +31,7 @@ Once you've added `microform` to your project, use it as shown below, in your vi
 
 ```ts
 <script>
-import uform from "@steveesamson/microform";
+import uform, { type FormSubmitData } from "@steveesamson/microform";
 // default form data, probably passed as props
 let defaultData:any = $props();
 
@@ -54,12 +54,14 @@ const { form, values, errors, submit, sanity } = uform({
     }
 });
 
-// Submit handler
-// data is the collected form data
+// Submit handler, called with { data, files }:
+// - data is the collected form data. If the form has a `media` list, each item appears once.
+// - files are the files picked from the device that still need uploading, each once
+//   (an empty array when there are none).
 // Only called on valid form
 // A form is valid when it has no error and at least one of the fields has changed
-const onSubmit = (data:unknown) => {
-    console.log(data);
+const onSubmit = ({ data, files }: FormSubmitData) => {
+    console.log(data, files);
 }
 </script>
 ```

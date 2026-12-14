@@ -93,7 +93,14 @@ export type FormAction = (node: HTMLElement, eventProps?: ActionOptions) => void
 export type FormSubmitEvent = SubmitEvent & {
 	currentTarget: EventTarget & HTMLFormElement;
 };
-export type FormSubmit = (_data: Params) => (void | Promise<void>);
+/** What a submit handler receives. */
+export type FormSubmitData = {
+	/** The form's values. `media`, when the form has one, lists each item once (matched by url). */
+	data: FormValues;
+	/** Files picked from the device that are still waiting to be uploaded, each once. */
+	files: File[];
+};
+export type FormSubmit = (submitted: FormSubmitData) => void | Promise<void>;
 
 export type FormOptions = {
 	validateEvent?: ValidateEvent;
@@ -110,6 +117,20 @@ export type MicroFormProps = {
 export type FormSanity = {
 	ok: boolean;
 };
+/** Manages the form's media list, kept in `values.media`. */
+export type PendingUploads = {
+	/**
+	 * Appends to `values.media`. A File is kept until submit (undefined if a file of that name was
+	 * already added, or it is empty); its kind and fileType are worked out from the file unless `kind` is given.
+	 * A URL string is added as a link, with nothing to upload.
+	 */
+	add: {
+		(file: File, kind?: MediaKind): PreviewableMedia | undefined;
+		(url: string, kind: MediaKind, fileType?: string): PreviewableMedia;
+	};
+	/** Removes an item from `values.media` (matched by url) and forgets its file, if any. */
+	remove:(m:PreviewableMedia) => void;
+}
 export type MicroFormReturn = {
 	values: FormValues;
 	errors: FormErrors;
@@ -118,5 +139,17 @@ export type MicroFormReturn = {
 	submit: (formNode: HTMLFormElement, handler: FormSubmit) => void;
 	onsubmit: (handler: FormSubmit) => (e: Event) => void;
 	reset: () => void;
+	files:PendingUploads;
 };
 export type Microform = (props?: MicroFormProps) => MicroFormReturn;
+
+export type MediaKind = 'video' | 'image' | 'doc' | "avatar" | "hero";
+export type MediaType = 'file' | 'url';
+
+export type PreviewableMedia = {
+	url: string;
+	type: MediaType;
+	kind: MediaKind;
+	fileType: string;
+	fileName?: string;
+}

@@ -14,7 +14,10 @@ export {
 	IS_MIN_LEN,
 	IS_NUMBER,
 	IS_REQUIRED,
-	IS_URL
+	IS_URL,
+	isURL
 } from './form-validators.js';
+export type { Params } from './internal.svelte.js';
+export { detectMedia, extensionOf, type DetectedMedia } from './media-files.js';
 import microform from './index.svelte.js';
 export default microform;
