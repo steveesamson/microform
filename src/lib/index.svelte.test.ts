@@ -247,6 +247,31 @@ describe('reset', () => {
 	});
 });
 
+describe('docs upload example', () => {
+	it('swaps each pending item\'s blob: URL for the uploaded one, then cleans up', async () => {
+		const form = create();
+		const cv = form.files.add(file('cv.pdf'))!;
+		const link = form.files.add('https://example.com/a.mp4', 'video');
+		const upload = async (f: File) => `https://cdn.example.com/${f.name}`;
+		let saved!: { media: PreviewableMedia[] };
+		const onSubmit = async ({ data, files }: FormSubmitData) => {
+			for (const item of data.media ?? []) {
+				const f = files?.pendings[item.url]?.file;
+				if (f) item.url = await upload(f);
+			}
+			saved = data as typeof saved;
+			files?.clear();
+		};
+		vi.mocked(URL.revokeObjectURL).mockClear();
+		form.sanity.ok = true;
+		let done!: Promise<void>;
+		form.onsubmit((p) => (done = onSubmit(p)))(new Event('submit', { cancelable: true }));
+		await done;
+		expect(saved.media.map((m) => m.url)).toEqual(['https://cdn.example.com/cv.pdf', link.url]);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(cv.url);
+	});
+});
+
 describe('package entry', () => {
 	it('exports microform and the helpers the UI kit needs', async () => {
 		const entry = await import('./index.js');
@@ -256,5 +281,28 @@ describe('package entry', () => {
 		expect(entry.extensionOf('a/b.PDF')).toBe('pdf');
 		expect(entry.detectMedia('a.png', 'image/png').kind).toBe('image');
 		expect(entry.IS_URL).toBe('url');
+	});
+
+	it('exports the helpers and key names as the docs list them', async () => {
+		const entry = await import('./index.js');
+		expect(entry.detectMedia('cv.pdf', 'application/pdf')).toEqual({
+			kind: 'doc',
+			fileType: 'pdf',
+			contentType: 'application/pdf'
+		});
+		expect(entry.extensionOf('photo.PNG')).toBe('png');
+		expect(entry.extensionOf('README')).toBe('');
+		expect({
+			IS_REQUIRED: entry.IS_REQUIRED, IS_EMAIL: entry.IS_EMAIL, IS_URL: entry.IS_URL, IS_IP: entry.IS_IP,
+			IS_INTEGER: entry.IS_INTEGER, IS_NUMBER: entry.IS_NUMBER, IS_ALPHA: entry.IS_ALPHA,
+			IS_ALPHANUM: entry.IS_ALPHANUM, IS_MIN_LEN: entry.IS_MIN_LEN, IS_MAX_LEN: entry.IS_MAX_LEN,
+			IS_LEN: entry.IS_LEN, IS_MIN: entry.IS_MIN, IS_MAX: entry.IS_MAX,
+			IS_MATCH_FOR: entry.IS_MATCH_FOR, IS_MAX_FILE_SIZE: entry.IS_MAX_FILE_SIZE
+		}).toEqual({
+			IS_REQUIRED: 'required', IS_EMAIL: 'email', IS_URL: 'url', IS_IP: 'ip', IS_INTEGER: 'integer',
+			IS_NUMBER: 'number', IS_ALPHA: 'alpha', IS_ALPHANUM: 'alphanum', IS_MIN_LEN: 'minlen',
+			IS_MAX_LEN: 'maxlen', IS_LEN: 'len', IS_MIN: 'min', IS_MAX: 'max', IS_MATCH_FOR: 'match',
+			IS_MAX_FILE_SIZE: 'file-size-mb'
+		});
 	});
 });
