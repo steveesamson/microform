@@ -60,6 +60,27 @@ export const formAction = (
 		// evaluateSanity();
 		untrack(() => evaluateSanity());
 	})
+	// The nodes mounted under each name: radios and checkboxes share one name across several nodes.
+	const mounted: Record<string, HTMLElement[]> = {};
+	// When a field leaves the page, its rules and errors go with it, so a hidden field can't keep the form invalid.
+	// Its value stays in `values`.
+	const unregister = (name: string, node: HTMLElement) => {
+		const nodes = mounted[name]?.filter((other) => other !== node);
+		if (!nodes) return;
+		mounted[name] = nodes;
+		if (nodes.length) {
+			// Others in the group are still mounted: keep the rules, pointed at one of them.
+			if (validationMap[name]?.nodeRef === node) {
+				validationMap[name].nodeRef = nodes[0];
+			}
+			return;
+		}
+		delete mounted[name];
+		delete validationMap[name];
+		delete errors[name];
+		delete unfits[name];
+		evaluateSanity();
+	};
 	const start = debounce(() => {
 		canWatch = true;
 		if (options.debug) {
@@ -80,6 +101,7 @@ export const formAction = (
 			label = makeName(dsname)
 		} = eventProps || {};
 		validationMap[name] = { validations, label, html, nodeRef: node };
+		(mounted[name] ??= []).push(node);
 
 		const storedValue = values[name] || '';
 		let defValue = storedValue;
@@ -96,6 +118,8 @@ export const formAction = (
 			node.innerHTML = defValue;
 		}
 		values[name] = defValue;
+		// A field added after start-up (e.g. shown by an {#if}) may make the form invalid again.
+		if (canWatch) untrack(() => evaluateSanity());
 
 		const updateNode = (e: Event) => {
 			if (isField(node) && !isExcluded(node)) {
@@ -128,6 +152,7 @@ export const formAction = (
 			node.addEventListener(validateEvent!, updateNode);
 			return () => {
 				node.removeEventListener(validateEvent!, updateNode);
+				unregister(name, node);
 			}
 		})
 	};
