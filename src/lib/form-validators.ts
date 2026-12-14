@@ -10,7 +10,7 @@ import type {
 } from './types.js';
 import { makeName, isValidFileSize } from './utils.js';
 
-const regexes = {
+export const REGEXES = {
 	number: /^[-+]?[0-9]+(\.[0-9]+)?$/g,
 	alpha: /^[A-Z\s]+$/gi,
 	alphanum: /^[A-Z]+[A-Z0-9]+$/gi,
@@ -19,6 +19,10 @@ const regexes = {
 	url: /^(?:(?:https?|ftp):\/\/)(?:\S+(?::\S*)?@)?(?:(?!(?:10|127)(?:\.\d{1,3}){3})(?!(?:169\.254|192\.168)(?:\.\d{1,3}){2})(?!172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2})(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:(?:[a-z\u00a1-\uffff0-9]-*)*[a-z\u00a1-\uffff0-9]+)(?:\.(?:[a-z\u00a1-\uffff0-9]-*)*[a-z\u00a1-\uffff0-9]+)*(?:\.(?:[a-z\u00a1-\uffff]{2,}))\.?)(?::\d{2,5})?(?:[/?#]\S*)?$/i,
 	ip: /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/g
 } as const;
+
+export const isURL = (value:string) =>{
+	return value.match(REGEXES['url']);
+}
 
 export const IS_REQUIRED = 'required';
 export const IS_EMAIL = 'email';
@@ -46,29 +50,29 @@ const getDefaultValidators = (): ValidatorMap<ValidatorType> => {
 			return '';
 		},
 		[IS_EMAIL]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['email']) ? `${label} should be a valid email.` : '';
+			return !!value && !value.match(REGEXES['email']) ? `${label} should be a valid email.` : '';
 		},
 		[IS_URL]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['url']) ? `${label} should be a valid URL.` : '';
+			return !!value && !value.match(REGEXES['url']) ? `${label} should be a valid URL.` : '';
 		},
 		[IS_IP]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['ip']) ? `${label} should be a valid IP.` : '';
+			return !!value && !value.match(REGEXES['ip']) ? `${label} should be a valid IP.` : '';
 		},
 		[IS_INTEGER]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['integer'])
+			return !!value && !value.match(REGEXES['integer'])
 				? `${label} must be an integer number.`
 				: '';
 		},
 		[IS_NUMBER]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['number']) ? `${label} must be a number.` : '';
+			return !!value && !value.match(REGEXES['number']) ? `${label} must be a number.` : '';
 		},
 		[IS_ALPHA]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['alpha'])
+			return !!value && !value.match(REGEXES['alpha'])
 				? `${label} should be a string of alphabets.`
 				: '';
 		},
 		[IS_ALPHANUM]: ({ value, label }: FieldProps) => {
-			return !!value && !value.match(regexes['alphanum'])
+			return !!value && !value.match(REGEXES['alphanum'])
 				? `${label} should be a string of alphanumerics starting with alphabets.`
 				: '';
 		},
@@ -169,7 +173,7 @@ export const useValidator = (
 	};
 
 	return {
-		validate: async ({ name, value, validations = [], node = undefined }: ValidateArgs) => {
+		validate: async ({ name, value, label, validations = [], node = undefined }: ValidateArgs) => {
 			if (validations.length) {
 				const _validations = validations.includes('required')
 					? ['required', ...validations.filter((val: Validator) => val !== 'required')]
@@ -185,7 +189,7 @@ export const useValidator = (
 
 					const error: string = validator({
 						name,
-						label: makeName(name),
+						label,
 						value,
 						values,
 						node,

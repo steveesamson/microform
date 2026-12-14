@@ -1,9 +1,8 @@
-import { onMount } from 'svelte';
+import { onMount, untrack } from 'svelte';
 import { useValidator } from './form-validators.js';
-import { debounce, getEditableContent } from './utils.js';
+import { debounce, getEditableContent, makeName, isField, isCheckbox, isExcluded, isRadio } from './utils.js';
 import type {
 	ActionOptions,
-	FieldType,
 	FormOptions,
 	InputType,
 	FormAction,
@@ -15,32 +14,14 @@ import type {
 
 import type { Params } from './internal.svelte.js';
 
-const isField = (node: unknown): node is FieldType => {
-	return (
-		node instanceof HTMLSelectElement ||
-		node instanceof HTMLInputElement ||
-		node instanceof HTMLTextAreaElement
-	);
-};
-const isExcluded = (node: unknown) => {
-	return (
-		node instanceof HTMLInputElement && ['radio', 'checkbox'].includes(node.type.toLowerCase())
-	);
-};
-const isCheckbox = (node: unknown) => {
-	return node instanceof HTMLInputElement && ['checkbox'].includes(node.type.toLowerCase());
-};
-const isRadio = (node: unknown) => {
-	return node instanceof HTMLInputElement && ['radio'].includes(node.type.toLowerCase());
-};
 
 const checkFormFitness = (
 	values: FormValues,
 	validationMap: Params,
 	validate: (vargs: ValidateArgs) => Promise<void>
 ) => {
-	for (const [name, { validations }] of Object.entries(validationMap)) {
-		validate({ name, value: values[name], validations });
+	for (const [name, { validations, label }] of Object.entries(validationMap)) {
+		validate({ name, label, value: values[name], validations });
 	}
 };
 
@@ -76,7 +57,8 @@ export const formAction = (
 			console.log('values changed...')
 		}
 		Object.values(values);
-		evaluateSanity();
+		// evaluateSanity();
+		untrack(() => evaluateSanity());
 	})
 	const start = debounce(() => {
 		canWatch = true;
@@ -89,20 +71,26 @@ export const formAction = (
 		start();
 		const nodeName = isField(node) ? node.name : '';
 		const { name: dsname = nodeName } = node.dataset || {};
+		
 		const {
 			name = dsname,
 			validations = [],
 			validateEvent = options.validateEvent,
-			html = false
+			html = false,
+			label = makeName(dsname)
 		} = eventProps || {};
-		validationMap[name] = { validations, html, nodeRef: node };
+		validationMap[name] = { validations, label, html, nodeRef: node };
 
 		const storedValue = values[name] || '';
 		let defValue = storedValue;
 
 		if (isField(node) && !isExcluded(node)) {
 			defValue = node.value || storedValue;
-			node.value = defValue;
+			// A file input's value can only be set to '' by script: writing a stored
+			// file name into it throws and aborts the rest of Svelte's update.
+			if (!(node instanceof HTMLInputElement && node.type === 'file')) {
+				node.value = defValue;
+			}
 		} else if (node.isContentEditable) {
 			defValue = node.innerHTML || storedValue;
 			node.innerHTML = defValue;
@@ -126,13 +114,14 @@ export const formAction = (
 				} else {
 					current = current.filter((next: string) => next !== val);
 				}
-				values[name] = [...new Set(current)].join(',');
+				values[name] = current.filter((next, i) => current.indexOf(next) === i).join(',');
 			} else if (isRadio(node)) {
 				const { value: fvalue } = node as HTMLInputElement;
 				values[name] = fvalue;
 			}
 
-			validate({ name, value: values[name], validations, node });
+
+			validate({ name, label, value: values[name], validations, node });
 		};
 
 		onMount(() => {

@@ -1,4 +1,3 @@
-// import { type Writable } from 'svelte/store';
 import type { Params } from './internal.svelte.js';
 
 export type Validator =
@@ -17,6 +16,7 @@ export type Validator =
 	| 'alphanum'
 	| 'url'
 	| 'ip';
+
 export type ValidatorKey =
 	| 'required'
 	| 'email'
@@ -34,16 +34,6 @@ export type ValidatorKey =
 	| `file-size-mb`
 	| `match`;
 
-export type FieldProps = {
-	name: string;
-	value: string;
-	label: string;
-	node?: HTMLElement;
-	values: Params;
-	parts?: string[];
-};
-export type ValidatorType = (props: FieldProps) => string;
-export type ValidatorMap<T> = { [VAL in ValidatorKey]: T };
 export type InputTypes =
 	| 'text'
 	| 'number'
@@ -55,13 +45,26 @@ export type InputTypes =
 	| 'hidden'
 	| 'password'
 	| 'tel'
+	| 'file'
 	| 'url';
+
+export type FieldProps = {
+	name: string;
+	value: string;
+	label: string;
+	node?: HTMLElement;
+	values: Params;
+	parts?: string[];
+};
+export type ValidatorType = (props: FieldProps) => string;
+export type ValidatorMap<T> = { [VAL in ValidatorKey]: T };
 export type FieldType = HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement;
 export type InputType = HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement;
 
 export interface ValidateArgs {
 	name: string;
 	value: string;
+	label: string;
 	validations?: Validator[];
 	node?: HTMLElement;
 }
@@ -79,6 +82,7 @@ export type Dirty = boolean;//Writable<boolean>;
 export type ActionOptions = {
 	validateEvent?: ValidateEvent;
 	name?: string;
+	label?: string;
 	validations?: Validator[];
 	node?: HTMLElement;
 	html?: boolean;

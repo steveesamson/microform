@@ -1,5 +1,5 @@
 import type { FormValues, FormErrors, FormSanity } from "./types.js";
-import { resetObject } from "./utils.js";
+import { isExcluded, isField, resetObject } from "./utils.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Params<T = any> = {
@@ -54,7 +54,7 @@ export const formStore = (data: Params): FormStore => {
 				if (nodeRef) {
 					if (nodeRef.isContentEditable) {
 						nodeRef[html ? 'innerHTML' : 'textContent'] = data[name] || '';
-					} else {
+					} else if(isField(nodeRef) && !isExcluded(nodeRef)){
 						nodeRef['value'] = data[name] || '';
 					}
 				}
