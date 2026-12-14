@@ -11,11 +11,15 @@
 		showA?: boolean;
 		/** Show the second option of the required radio group `r`. */
 		showR2?: boolean;
+		/** Add a required file input `f`, up to 1 MB. */
+		withFile?: boolean;
+		/** Whether `f` takes several files (each pick adds) or one (each pick replaces). */
+		fileMultiple?: boolean;
 		onsave: FormSubmit;
 		/** Hands the form instance to the test. */
 		expose: (form: MicroFormReturn) => void;
 	};
-	let { showA = true, showR2 = true, onsave, expose }: Props = $props();
+	let { showA = true, showR2 = true, withFile = false, fileMultiple = true, onsave, expose }: Props = $props();
 
 	const instance = microform({ options: { fieldWaitTimeInMilliSecond: 0 } });
 	// svelte-ignore state_referenced_locally
@@ -31,5 +35,14 @@
 	<input type="radio" name="r" value="1" aria-label="r1" use:form={{ validations: ['required'] }} />
 	{#if showR2}
 		<input type="radio" name="r" value="2" aria-label="r2" use:form={{ validations: ['required'] }} />
+	{/if}
+	{#if withFile}
+		<input
+			type="file"
+			name="f"
+			aria-label="f"
+			multiple={fileMultiple}
+			use:form={{ validateEvent: 'change', validations: ['required', 'file-size-mb:1'] }}
+		/>
 	{/if}
 </form>

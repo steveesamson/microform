@@ -78,9 +78,9 @@ export function detectMedia(fileName: string, reportedType = ''): DetectedMedia 
   return { kind, fileType, contentType };
 }
 
-/** Keeps the File behind each `blob:` URL in the media list, until it is removed or submitted. */
+/** Keeps each picked file's media item, with its File, by `blob:` URL, until it is removed or submitted. */
 export const createFileRegistry = () => {
-	let files: Record<string, File> = {};
+	let files: Record<string, PreviewableMedia> = {};
 	let names: Record<string, true> = {};
 
 	return {
@@ -90,8 +90,10 @@ export const createFileRegistry = () => {
 			const detected = detectMedia(file.name, file.type);
 			const url = URL.createObjectURL(file);
 			names[file.name] = true;
-			files[url] = file;
-			return { url, type: 'file', kind: kind ?? detected.kind, fileType: detected.fileType, fileName: file.name };
+			// The list gets the item without its File, so values.media stays plain data.
+			const previewable: PreviewableMedia = { url, type: 'file', kind: kind ?? detected.kind, fileType: detected.fileType, fileName: file.name };
+			files[url] = { ...previewable, file };
+			return previewable;
 		},
 		/** Forgets a file and frees its preview URL. */
 		remove(m: PreviewableMedia) {
@@ -99,14 +101,9 @@ export const createFileRegistry = () => {
 			delete files[m.url];
 			if (m.fileName) delete names[m.fileName];
 		},
-		/** The files still referenced by these media URLs, each once, in list order. */
-		pending(urls: string[]): File[] {
-			const out: File[] = [];
-			for (const url of urls) {
-				const file = files[url];
-				if (file && !out.includes(file)) out.push(file);
-			}
-			return out;
+		/** The items held here, each with its `file`, by `blob:` URL. */
+		get pending(): Record<string, PreviewableMedia> {
+			return files;
 		},
 		/** Frees every preview URL and forgets all files. */
 		clear() {

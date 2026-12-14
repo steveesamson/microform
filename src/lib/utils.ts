@@ -104,3 +104,11 @@ export const isCheckbox = (node: unknown) => {
 export const isRadio = (node: unknown) => {
 	return node instanceof HTMLInputElement && ['radio'].includes(node.type.toLowerCase());
 };
+
+export const isFileInput = (node: unknown): node is HTMLInputElement => {
+	return node instanceof HTMLInputElement && node.type.toLowerCase() === 'file';
+};
+
+/** The names of the files picked in a file input, as a field value: '' when none. */
+export const fileNames = (node: HTMLInputElement): string =>
+	Array.from(node.files ?? [], (file) => file.name).join(', ');

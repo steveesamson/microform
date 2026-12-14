@@ -30,11 +30,14 @@ const submitValid = (form: MicroFormReturn) => {
 	return handler.mock.calls[0][0];
 };
 const media = (form: MicroFormReturn): PreviewableMedia[] => form.values.media;
+/** The Files a submit handler got, in the order of its pendings. */
+const sentFiles = (submitted: FormSubmitData): (File | undefined)[] =>
+	Object.values(submitted.files?.pendings ?? {}).map((m) => m.file);
 
 describe('submit', () => {
-	it('passes { data, files } with no files for a form without media', () => {
+	it('passes only { data } for a form without media', () => {
 		const form = create({ title: 'Hello' });
-		expect(submitValid(form)).toEqual({ data: { title: 'Hello' }, files: [] });
+		expect(submitValid(form)).toEqual({ data: { title: 'Hello' } });
 	});
 
 	it('does not call the handler while the form is invalid', () => {
@@ -99,7 +102,7 @@ describe('files.remove', () => {
 		form.files.remove(item);
 		expect(media(form)).toHaveLength(0);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith(item.url);
-		expect(submitValid(form).files).toEqual([]);
+		expect(submitValid(form)).not.toHaveProperty('files');
 	});
 
 	it('lets a removed file be picked again', () => {
@@ -130,7 +133,9 @@ describe('submit with media', () => {
 		// A duplicate that got into the list some other way.
 		form.values.media.push({ ...media(form)[0] });
 
-		const { data, files } = submitValid(form);
+		const submitted = submitValid(form);
+		const { data } = submitted;
+		const files = sentFiles(submitted);
 		expect(data.media.map((m: PreviewableMedia) => m.fileName ?? m.url)).toEqual([
 			'a.png',
 			'https://x.com/v.mp4',
@@ -142,16 +147,89 @@ describe('submit with media', () => {
 		expect(media(form)).toHaveLength(4);
 	});
 
-	it('matches each file to its item by name', () => {
+	it('keys each pending item by its url in data.media', () => {
 		const form = create();
-		form.files.add(file('cv.pdf'));
+		const cv = file('cv.pdf');
+		form.files.add(cv);
 		const { data, files } = submitValid(form);
-		expect(files[0].name).toBe(data.media[0].fileName);
+		expect(files?.pendings[data.media[0].url].file).toBe(cv);
+	});
+
+	it('leaves files out when nothing is pending', () => {
+		const form = create();
+		form.files.add('https://example.com/a.mp4', 'video');
+		expect(submitValid(form)).not.toHaveProperty('files');
 	});
 
 	it('leaves out media items without a url', () => {
 		const form = create({ media: [{ url: '', type: 'url', kind: 'image', fileType: 'png' }] });
 		expect(submitValid(form).data.media).toEqual([]);
+	});
+});
+
+describe('submitted files', () => {
+	it('map each pending item\'s url to the item with its file', () => {
+		const stored = { url: 'https://cdn.example.com/old.png', type: 'file', kind: 'image', fileType: 'png' };
+		const form = create({ media: [stored] });
+		const catFile = file('cat.png');
+		const cat = form.files.add(catFile)!;
+		form.files.add('https://example.com/a.mp4', 'video');
+		// Links and already-stored files have nothing pending.
+		expect(submitValid(form).files?.pendings).toEqual({ [cat.url]: { ...cat, file: catFile } });
+		// The list itself keeps plain items, without the File.
+		expect(media(form).find((m) => m.url === cat.url)).not.toHaveProperty('file');
+	});
+
+	it('follow the list order, not the order files were added', () => {
+		const form = create();
+		const catFile = file('cat.png');
+		const dogFile = file('dog.png');
+		const cat = form.files.add(catFile)!;
+		const dog = form.files.add(dogFile)!;
+		form.values.media = [dog, cat];
+		expect(sentFiles(submitValid(form))).toEqual([dogFile, catFile]);
+	});
+
+	it('leave out removed files', () => {
+		const form = create();
+		const cat = form.files.add(file('cat.png'))!;
+		const dog = form.files.add(file('dog.png'))!;
+		form.files.remove(cat);
+		expect(Object.keys(submitValid(form).files?.pendings ?? {})).toEqual([dog.url]);
+	});
+
+	it('clean up with their clear(), as files.clear() does', () => {
+		const form = create();
+		const cat = form.files.add(file('cat.png'))!;
+		vi.mocked(URL.revokeObjectURL).mockClear();
+		submitValid(form).files?.clear();
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(cat.url);
+		expect(submitValid(form)).not.toHaveProperty('files');
+	});
+});
+
+describe('files.clear', () => {
+	it('frees every pending preview URL and forgets the files', () => {
+		const form = create();
+		const cat = form.files.add(file('cat.png'))!;
+		const link = form.files.add('https://example.com/a.mp4', 'video');
+		const dog = form.files.add(file('dog.png'))!;
+		vi.mocked(URL.revokeObjectURL).mockClear();
+
+		form.files.clear();
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(cat.url);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(dog.url);
+		expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+		expect(submitValid(form)).not.toHaveProperty('files');
+		// Only cleans up: the values stay as they are.
+		expect(media(form)).toEqual([cat, link, dog]);
+	});
+
+	it('lets the same files be added again', () => {
+		const form = create();
+		form.files.add(file('cat.png'));
+		form.files.clear();
+		expect(form.files.add(file('cat.png'))).toBeDefined();
 	});
 });
 
@@ -164,7 +242,7 @@ describe('reset', () => {
 		expect(form.values.title).toBe('Hello');
 		expect(form.values.media).toBeUndefined();
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith(item.url);
-		expect(submitValid(form).files).toEqual([]);
+		expect(submitValid(form)).not.toHaveProperty('files');
 		expect(form.files.add(file('cat.png'))).toBeDefined();
 	});
 });

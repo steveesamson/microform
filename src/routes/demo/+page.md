@@ -41,8 +41,11 @@
 		}
 	});
 
-	const save = ({ data }: FormSubmitData) => {
-		alert(JSON.stringify(data, null, 2));
+	const save = ({ data, files }: FormSubmitData) => {
+		// data.media lists the picked résumé; files.pendings holds it with its File, ready to upload.
+		const pending = Object.values(files?.pendings ?? {}).map(({ file }) => file?.name);
+		alert(JSON.stringify({ data, files: pending }, null, 2));
+		files?.clear();
 	};
 
 	const items: Params[] = [

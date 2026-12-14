@@ -93,12 +93,22 @@ export type FormAction = (node: HTMLElement, eventProps?: ActionOptions) => void
 export type FormSubmitEvent = SubmitEvent & {
 	currentTarget: EventTarget & HTMLFormElement;
 };
+/** The files a submit handler gets to upload. */
+export type SubmittedFiles = {
+	/**
+	 * The media items whose files are still to upload, by `blob:` URL, each with its `file`,
+	 * in list order: `pendings[item.url].file` is the item's File.
+	 */
+	readonly pendings: Record<string, PreviewableMedia>;
+	/** Cleans up once uploads are done: frees every `blob:` preview URL and forgets the files. */
+	clear: () => void;
+};
 /** What a submit handler receives. */
 export type FormSubmitData = {
 	/** The form's values. `media`, when the form has one, lists each item once (matched by url). */
 	data: FormValues;
-	/** Files picked from the device that are still waiting to be uploaded, each once. */
-	files: File[];
+	/** Present only when the form has files picked from the device still to upload. */
+	files?: SubmittedFiles;
 };
 export type FormSubmit = (submitted: FormSubmitData) => void | Promise<void>;
 
@@ -130,6 +140,11 @@ export type PendingUploads = {
 	};
 	/** Removes an item from `values.media` (matched by url) and forgets its file, if any. */
 	remove:(m:PreviewableMedia) => void;
+	/**
+	 * Cleans up: frees every pending file's `blob:` preview URL and forgets the files.
+	 * `values.media` and the fields are left as they are; use `reset()` for those.
+	 */
+	clear: () => void;
 }
 export type MicroFormReturn = {
 	values: FormValues;
@@ -152,4 +167,5 @@ export type PreviewableMedia = {
 	kind: MediaKind;
 	fileType: string;
 	fileName?: string;
+	file?: File;
 }

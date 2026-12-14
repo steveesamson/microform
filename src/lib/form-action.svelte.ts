@@ -1,6 +1,6 @@
 import { onMount, untrack } from 'svelte';
 import { useValidator } from './form-validators.js';
-import { debounce, getEditableContent, makeName, isField, isCheckbox, isExcluded, isRadio } from './utils.js';
+import { debounce, getEditableContent, makeName, isField, isCheckbox, isExcluded, isRadio, isFileInput, fileNames } from './utils.js';
 import type {
 	ActionOptions,
 	FormOptions,
@@ -31,7 +31,12 @@ export const formAction = (
 	unfits: FormErrors,
 	onSanity: (sanity: boolean) => void,
 	options: FormOptions,
-	validationMap: Params
+	validationMap: Params,
+	/**
+	 * Called with a file input's picked files whenever they change. `append` is true for a
+	 * `multiple` input. Returns the field's value: the names of the files the input now holds.
+	 */
+	onFiles?: (name: string, files: File[], input: HTMLInputElement) => string
 ): FormAction => {
 	const { validators: customValidators } = options;
 	const { validate, validators } = useValidator(errors, values);
@@ -106,13 +111,12 @@ export const formAction = (
 		const storedValue = values[name] || '';
 		let defValue = storedValue;
 
-		if (isField(node) && !isExcluded(node)) {
+		if (isFileInput(node)) {
+			// A file input's value can only be set to '' by script, so the stored names stay in values only.
+			defValue = fileNames(node) || storedValue;
+		} else if (isField(node) && !isExcluded(node)) {
 			defValue = node.value || storedValue;
-			// A file input's value can only be set to '' by script: writing a stored
-			// file name into it throws and aborts the rest of Svelte's update.
-			if (!(node instanceof HTMLInputElement && node.type === 'file')) {
-				node.value = defValue;
-			}
+			node.value = defValue;
 		} else if (node.isContentEditable) {
 			defValue = node.innerHTML || storedValue;
 			node.innerHTML = defValue;
@@ -122,7 +126,9 @@ export const formAction = (
 		if (canWatch) untrack(() => evaluateSanity());
 
 		const updateNode = (e: Event) => {
-			if (isField(node) && !isExcluded(node)) {
+			if (isFileInput(node)) {
+				// pickFiles has already set the value: the names of the input's attached files.
+			} else if (isField(node) && !isExcluded(node)) {
 				const value = (e.target as InputType).value || '';
 				values[name] = value;
 			} else if (node.isContentEditable) {
@@ -148,10 +154,21 @@ export const formAction = (
 			validate({ name, label, value: values[name], validations, node });
 		};
 
+		// Picking files always updates the media list, whatever event the field validates on.
+		// A `multiple` input adds each pick to its files; a single one replaces its file.
+		const pickFiles = () => {
+			if (!isFileInput(node)) return;
+			const chosen = Array.from(node.files ?? []);
+			values[name] = onFiles ? onFiles(name, chosen, node) : fileNames(node);
+		};
+
 		onMount(() => {
+			// pickFiles goes first, so a field validated on change sees the new files.
+			node.addEventListener('change', pickFiles);
 			node.addEventListener(validateEvent!, updateNode);
 			return () => {
 				node.removeEventListener(validateEvent!, updateNode);
+				node.removeEventListener('change', pickFiles);
 				unregister(name, node);
 			}
 		})

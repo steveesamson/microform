@@ -5,6 +5,7 @@ import type {
 	Microform,
 	MicroFormProps,
 	MicroFormReturn,
+	PendingUploads,
 	PreviewableMedia,
 	ValidatorMap,
 	ValidatorType
@@ -33,23 +34,38 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 	// form state
 	const { values, errors, unfits, reset: resetStore, sanity, validationMap } = formStore(data);
 
+	const pendingFiles = createFileRegistry();
+	// The media items each file input attached, by field name.
+	let picked: Record<string, PreviewableMedia[]> = {};
+	const attachedNames = (name: string) => (picked[name] ?? []).map((item) => item.fileName).join(', ');
+	// A `multiple` input adds to its files; a single one replaces its file. Returns the field's value.
+	const pickFiles = (name: string, chosen: File[], input: HTMLInputElement) => {
+		if (!input.multiple) for (const item of [...(picked[name] ?? [])]) remove(item);
+		const added = chosen.map((file) => add(file)).filter((item) => item !== undefined);
+		picked[name] = [...(picked[name] ?? []), ...added];
+		return attachedNames(name);
+	};
+
 	const form = formAction(values, errors, unfits, (_sanity: boolean) => {
 		sanity.ok = _sanity;
-	}, options, validationMap);
-	const pendingFiles = createFileRegistry();
+	}, options, validationMap, pickFiles);
 
 	const handleSubmit = (e: Event, handler: FormSubmit) => {
 		e.preventDefault();
 		if (!sanity.ok) return;
 		const data = $state.snapshot(values);
-		let files: File[] = [];
+		// The pending items still in the list, each once, in list order: a removed item's file isn't sent.
+		const pendings: Record<string, PreviewableMedia> = {};
 		if (Array.isArray(data[MEDIA_KEY])) {
 			const media = uniqueByUrl(data[MEDIA_KEY]);
 			data[MEDIA_KEY] = media;
-			// Only files still in the media list: a removed item's file isn't sent.
-			files = pendingFiles.pending(media.map((m) => m.url));
+			const { pending } = pendingFiles;
+			for (const m of media) {
+				if (m.url in pending) pendings[m.url] = pending[m.url];
+			}
 		}
-		handler({ data, files });
+		if (Object.keys(pendings).length) handler({ data, files: { pendings, clear } });
+		else handler({ data });
 
 	};
 
@@ -102,15 +118,28 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		const list = mediaList();
 		const index = list.findIndex((item) => item.url === m.url);
 		if (index !== -1) list.splice(index, 1);
+		// If a file input attached it, that field's value loses its name.
+		for (const [field, items] of Object.entries(picked)) {
+			const at = items.findIndex((item) => item.url === m.url);
+			if (at === -1) continue;
+			items.splice(at, 1);
+			values[field] = attachedNames(field);
+		}
 	}
-	const reset = () => {
+	// Frees every blob: URL and forgets the pending files; values are left as they are.
+	const clear = () => {
 		pendingFiles.clear();
+		picked = {};
+	};
+	const reset = () => {
+		clear();
 		resetStore();
 	}
 
-	const files = { 
+	const files: PendingUploads = {
 		add,
-		remove
+		remove,
+		clear
 	}
 	return {
 		values,

@@ -1,5 +1,5 @@
 import type { FormValues, FormErrors, FormSanity } from "./types.js";
-import { isExcluded, isField, resetObject } from "./utils.js";
+import { isExcluded, isField, isFileInput, resetObject } from "./utils.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Params<T = any> = {
@@ -54,6 +54,9 @@ export const formStore = (data: Params): FormStore => {
 				if (nodeRef) {
 					if (nodeRef.isContentEditable) {
 						nodeRef[html ? 'innerHTML' : 'textContent'] = data[name] || '';
+					} else if (isFileInput(nodeRef)) {
+						// Only '' can be written into a file input.
+						nodeRef.value = '';
 					} else if(isField(nodeRef) && !isExcluded(nodeRef)){
 						nodeRef['value'] = data[name] || '';
 					}

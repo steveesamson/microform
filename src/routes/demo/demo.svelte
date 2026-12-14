@@ -21,8 +21,14 @@
 		}
 	});
 
-	const save = ({ data }: FormSubmitData) => {
-		alert(JSON.stringify(data, null, 2));
+	const save = ({ data, files }: FormSubmitData) => {
+		// File objects print as {} in JSON: show each pending file's name and size instead.
+		const pending = Object.values(files?.pendings ?? {}).map(
+			({ file }) => `${file?.name} (${file?.size} bytes)`
+		);
+		alert(JSON.stringify({ data, files: pending }, null, 2));
+		// Shown, so done with them: free their blob: previews.
+		files?.clear();
 	};
 </script>
 

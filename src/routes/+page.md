@@ -75,6 +75,7 @@ On the instantiation of `microform`, we have access to:
 - `sanity`, a `FormSanity`, which tells us if a form is clean/without errors by it's `ok` property.
 - `reset`, a function to reset form
 - `onsubmit`, a function to handle form submission.
+- `files`, with `add` and `remove`, to manage the form's media list (see “File attachments and media” below).
 
 ### In the view Html
 
@@ -369,7 +370,46 @@ Validation event is to configure the event that should trigger validations. It c
 </form>
 ```
 
-### 4. Provides usable default validations
+### 4. File attachments and media
+
+A file input registered with `form` attaches the files you pick. There is nothing else to wire up:
+
+```html
+<input type="file" name="resume" multiple use:form={{ validateEvent: 'change', validations: ['required', 'file-size-mb:3'] }} />
+```
+
+When files are picked:
+
+- each one is added to `values.media`, the form's media list, as `{ url, type: 'file', kind, fileType, fileName }`. `url` is a local `blob:` preview URL, `kind` is `image`, `video` or `doc`, and `fileType` is a short type such as `pdf` or `png`.
+- `values.resume` holds the picked file names, e.g. `'cv.pdf, photo.png'`, so `required` works as for any other field.
+- picking again in the same input replaces its files; clearing the input removes them.
+
+On submit, the handler gets the `File` objects in `files`, ready to upload, and their items in `data.media`. Match them by name: `file.name === item.fileName`.
+
+```ts
+const onSubmit = async ({ data, files }: FormSubmitData) => {
+	for (const file of files) {
+		const url = await upload(file); // your upload, e.g. to S3
+		const item = data.media.find((m) => m.fileName === file.name);
+		if (item) item.url = url; // swap the blob: preview for the stored URL
+	}
+	await save(data);
+};
+```
+
+You can also manage the list yourself with `files`, for a custom picker or for links:
+
+```ts
+const { files } = microform();
+
+files.add(file); // a File: kept until submit, its kind and type worked out from the file
+files.add('https://youtu.be/abc', 'video'); // a link: added once, nothing to upload
+files.remove(item); // takes an item out of values.media, with its file
+```
+
+A second file with the same name as one already in the list is turned away, and so are empty files. `reset()` clears the list.
+
+### 5. Provides usable default validations
 
 `microform` provides a set of usable validations out-of-box. The following is a list of provided validations:
 
