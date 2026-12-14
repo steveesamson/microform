@@ -33,8 +33,8 @@ export const formAction = (
 	options: FormOptions,
 	validationMap: Params,
 	/**
-	 * Called with a file input's picked files whenever they change. `append` is true for a
-	 * `multiple` input. Returns the field's value: the names of the files the input now holds.
+	 * Called with a file input's picked files, and the input, whenever they change: a `multiple`
+	 * input adds them, a single one replaces. Returns the field's value: the attached file names.
 	 */
 	onFiles?: (name: string, files: File[], input: HTMLInputElement) => string
 ): FormAction => {
@@ -102,9 +102,10 @@ export const formAction = (
 			name = dsname,
 			validations = [],
 			validateEvent = options.validateEvent,
-			html = false,
-			label = makeName(dsname)
+			html = false
 		} = eventProps || {};
+		// Made from the resolved name, so a field named only through the `name` option gets one too.
+		const label = eventProps?.label ?? makeName(name);
 		validationMap[name] = { validations, label, html, nodeRef: node };
 		(mounted[name] ??= []).push(node);
 

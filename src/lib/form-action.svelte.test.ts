@@ -7,7 +7,13 @@ import type { FormSubmitData, MicroFormReturn } from './types.js';
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const setup = async (
-	props: { showA?: boolean; showR2?: boolean; withFile?: boolean; fileMultiple?: boolean } = {}
+	props: {
+		showA?: boolean;
+		showR2?: boolean;
+		withFile?: boolean;
+		fileMultiple?: boolean;
+		withNamed?: boolean;
+	} = {}
 ) => {
 	let instance!: MicroFormReturn;
 	const onsave = vi.fn();
@@ -254,5 +260,19 @@ describe('file inputs', () => {
 		expect((screen.getByLabelText('f') as HTMLInputElement).value).toBe('');
 		await choose('f', [file('cv.pdf')]);
 		expect(instance.values.media).toHaveLength(1);
+	});
+});
+
+describe('labels', () => {
+	it('are made from the name option when the element has no name', async () => {
+		const { instance } = await setup({ withNamed: true });
+		await fill('named', '');
+		expect(instance.errors.supper_time).toBe('Supper Time is mandatory.');
+	});
+
+	it('use the label option when given', async () => {
+		const { instance } = await setup({ withNamed: true });
+		await fill('labelled', '');
+		expect(instance.errors.nick).toBe('Your nickname is mandatory.');
 	});
 });
