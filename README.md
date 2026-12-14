@@ -18,6 +18,16 @@ yarn add @steveesamson/microform
 
 [Demo and Docs](https://steveesamson.github.io/microform)
 
+## Upgrading from 1.x
+
+2.0.0 changes what a submit handler receives:
+
+- **Handlers get `{ data, files }`** instead of the form values. `data` is what the handler used to get; `files`, there only when the form has files to upload, holds them in `files.pendings`. Change `save(values)` to `save({ data })`, or `save({ data, files })` to handle uploads.
+- **File inputs give file names.** A file input's value in `data` is the picked file names, e.g. `'cv.pdf'`, instead of the browser's fake path (`C:\fakepath\cv.pdf`). The files themselves are in `files.pendings` and `data.media` (see “File attachments and media” below).
+- **New: file attachments.** File inputs attach their files to `values.media` on their own, and `files` (`add`, `remove`, `clear`) manages that list.
+- **Hidden fields no longer block submit.** When a field leaves the page (e.g. inside an `{#if}`), its validations go with it. If you relied on a hidden required field keeping the form invalid, it no longer does.
+- `svelte` 5 is a peer dependency.
+
 ## Usage
 
 Once you've added `microform` to your project, use it as shown below, in your view(`.svelte` files):
@@ -26,35 +36,37 @@ Once you've added `microform` to your project, use it as shown below, in your vi
 
 ```ts
 <script>
-import uform  from "@steveesamson/microform";
+import uform, { type FormSubmitData } from "@steveesamson/microform";
 // default form data, probably passed as props
 let defaultData:any = $props();
 
-// Instatiate microform
-const { form, values, errors, submit, sanity } = uform({
+// Instantiate microform
+const { form, values, errors, submit, onsubmit, sanity, reset, files } = uform({
     // Set default form data
     data:{...defaultData},
-    // Set a global event for validation, can be overriden on a each field.
-    // Possible values: blur, change, input, keyup
     options:{
-        // Default event that triggers validation
+        // Default event that triggers validation; can be overridden on each field.
+        // Possible values: blur, change, input, keyup, keydown. Default is blur.
         validateEvent:'blur',
-        // Configure validators here
-        validators:{}
-		// Configurable wait time in millis for form field
-		// to initialize; default is 200 millis - needed for more involving fields.
-		fieldWaitTimeInMilliSecond: 200
-		// Default false, set to true to know if changes are happening.
-		debug: false
+        // Override built-in validators here (see "Overriding validators")
+        validators:{},
+        // Default false, set to true to log when values change.
+        debug: false,
+        // How long, in milliseconds, to wait for fields to register before the
+        // form can become valid; default is 200 - raise it for slower fields.
+        fieldWaitTimeInMilliSecond: 200
     }
 });
 
-// Submit handler
-// data is the collected form data
-// Only called on valid form
-// A form is valid when it has no error and at least one of the fields has changed
-const onSubmit = (data:unknown) => {
-    console.log(data);
+// Submit handler, called with { data, files }:
+// - data is the collected form data. If the form has a `media` list, each item appears once.
+// - files is there only when files picked from the device still need uploading:
+//   files.pendings maps each item's blob: URL to the item with its File, and
+//   files.clear() frees the previews once you're done.
+// Only called when the form is valid: every registered field passes its validations
+// (and the start-up wait, fieldWaitTimeInMilliSecond, has passed).
+const onSubmit = ({ data, files }: FormSubmitData) => {
+    console.log(data, files);
 }
 </script>
 ```
@@ -65,9 +77,10 @@ On the instantiation of `microform`, we have access to:
 - `errors`, a `FormErrors`, which represents form errors.
 - `form`, which is a `svelte action` that actually does the `microform` magic.
 - `submit`, which is another `svelte action` to handle form submission.
-- `sanity`, a `FormSanity`, which tells us if a form is clean/without errors by it's `ok` property.
-- `reset`, a function to reset form
-- `onsubmit`, a function to handle form submission.
+- `sanity`, a `FormSanity`, whose `ok` property is `true` when every registered field passes its validations.
+- `reset`, a function that puts the form back to its starting `data`: it clears the errors, empties the file inputs and frees their `blob:` previews.
+- `onsubmit`, which takes your handler and returns an event listener, for submitting from a button instead of the `submit` action.
+- `files`, with `add`, `remove` and `clear`, to manage the form's media list (see “File attachments and media” below).
 
 ### In the view Html
 
@@ -267,7 +280,7 @@ While the above example uses the `submit` action of `microform`, form could also
 		{/if}
 	</label>
 
-	<button type="button" disabled="{!sanity.ok}" onclick="{onsubmit(onSubmit)}">Submit form</button>
+	<button type="button" disabled={!sanity.ok} onclick={onsubmit(onSubmit)}>Submit form</button>
 </form>
 ```
 
@@ -279,27 +292,32 @@ While the above example uses the `submit` action of `microform`, form could also
 <input
 	use:form={{
 		// an optional list of validations
-		// default is '' - no validations
+		// default is [] - no validations
 		validations: ['email', 'len:20'],
-		// an optional string of
-		// any of blur, change, input, keyup.
-		// default is blur
+		// an optional event that triggers validation:
+		// any of blur, change, input, keyup, keydown.
+		// default is the validateEvent option given to microform (blur)
 		validateEvent: 'input',
-		// an optional string that allows passing field names
+		// an optional field name, the key in values and errors
 		// especially useful for contenteditables
 		// that have no native name attribute
-		// default is ''
+		// default is the element's data-name, then its name attribute
 		name: '',
 		// an optional boolean indicating
 		// whether content should be treated as plain text or html
 		// also useful for contenteditables
 		// default is false
-		html: true
+		html: true,
+		// an optional label used in error messages,
+		// e.g. 'Email should be a valid email.'
+		// default is made from the field's name,
+		// e.g. 'Email Account' for email_account
+		label: 'Email'
 	}}
 />
 ```
 
-You need not bind the `values` to your fields except when there is a definite need for it as `form` will coordinate all value changes based on the `data` passed at instantiation, if any. Therefore, constructs like the following might not be neccessary:
+You need not bind the `values` to your fields except when there is a definite need for it as `form` will coordinate all value changes based on the `data` passed at instantiation, if any. Therefore, constructs like the following might not be necessary:
 
 ```html
 <input ... value="{values.email_account}" />
@@ -307,7 +325,7 @@ You need not bind the `values` to your fields except when there is a definite ne
 
 ### 1. Validations
 
-`validations` is an array of validations to check field values against for correctnes. Uses `validations` props on `form` action. For instance, the following:
+`validations` is an array of validations to check field values against for correctness, given through the `validations` option of the `form` action. `required` is always checked first, and checking stops at the first failing validation, whose message goes into `errors`. For instance, the following:
 
 ```html
 <input
@@ -332,9 +350,9 @@ Validation event is to configure the event that should trigger validations. It c
         validations:['required'],
         validateEvent:'change'
     }}>
-        <options value=''>Gender please</option>
-        <options value='F'>Female</option>
-        <options value='M'>Male</option>
+        <option value=''>Gender please</option>
+        <option value='F'>Female</option>
+        <option value='M'>Male</option>
 </select>
 ```
 
@@ -362,7 +380,50 @@ Validation event is to configure the event that should trigger validations. It c
 </form>
 ```
 
-### 4. Provides usable default validations
+### 4. File attachments and media
+
+A file input registered with `form` attaches the files you pick. There is nothing else to wire up:
+
+```html
+<input type="file" name="resume" multiple use:form={{ validateEvent: 'change', validations: ['required', 'file-size-mb:3'] }} />
+```
+
+When files are picked:
+
+- each one is added to `values.media`, the form's media list, as `{ url, type: 'file', kind, fileType, fileName }`. `url` is a local `blob:` preview URL, `kind` is `image`, `video` or `doc`, and `fileType` is a short type such as `pdf` or `png`.
+- `values.resume` holds the names of the files the input has attached, e.g. `'cv.pdf, photo.png'`, so `required` works as for any other field.
+- with `multiple`, each pick adds to the input's files, so people can pick from several folders, and cancelling the file dialog keeps them. Without it, picking again replaces the file, and clearing the input removes it.
+- `files.remove(item)` also takes the file's name out of the field's value.
+
+On submit, the handler gets `files` when there are files to upload, and leaves it out when there are none. `files.pendings` maps each item's `blob:` URL to the item with its `File`, in list order, so `files.pendings[item.url].file` is the `File` behind an item of `data.media`. `files.clear()` frees the previews once you're done.
+
+```ts
+const onSubmit = async ({ data, files }: FormSubmitData) => {
+	for (const item of data.media ?? []) {
+		const file = files?.pendings[item.url]?.file;
+		if (file) item.url = await upload(file); // your upload, e.g. to S3: swap the blob: preview for the stored URL
+	}
+	await save(data);
+	files?.clear(); // uploaded: free the blob: previews
+};
+```
+
+You can also manage the list yourself with `files`, for a custom picker or for links:
+
+```ts
+const { files } = uform();
+
+files.add(file); // a File: kept until submit, its kind and type worked out from the file
+files.add('https://youtu.be/abc', 'video'); // a link: added once, nothing to upload
+files.remove(item); // takes an item out of values.media, with its file
+files.clear(); // cleans up: frees every blob: URL and forgets the files; values stay as they are
+```
+
+A second file with the same name as one already in the list is turned away, and so are empty files.
+
+Each picked file has a `blob:` preview URL, which holds the file in memory until it is freed. `files.remove`, `files.clear` (also given to the submit handler) and `reset()` free them. `files.clear()` only cleans up, like a dispose: call it once your uploads are done, or when the form goes away. To also empty the list and the fields, use `reset()`, which cleans up and puts the form back to its starting data.
+
+### 5. Provides usable default validations
 
 `microform` provides a set of usable validations out-of-box. The following is a list of provided validations:
 
@@ -373,15 +434,16 @@ Validation event is to configure the event that should trigger validations. It c
 - `len:<number>`: Usage, `validations:['len:40']`
 - `number`: Usage, `validations:['number']`
 - `integer`: Usage, `validations:['integer']`
-- `alpha`: Usage, `validations:['alpha']` - only alphabets
-- `alphanum`: Usage, `validations:['alphanum']` - alphanumeric
-- `match:<input-id>`: Usage, `validations:['match:<id-of-field-to-match>']`. For instance, this is examplified in our example with `password` and `confirm_password` fields
+- `alpha`: Usage, `validations:['alpha']` - only letters and spaces
+- `alphanum`: Usage, `validations:['alphanum']` - letters and digits, starting with a letter
+- `match:<field-name>`: Usage, `validations:['match:<name-of-field-to-match>']` - the value must equal that field's value in `values`. For instance, this is shown in our example with the `password` and `confirm_password` fields
 - `minlen:<number>`: Usage, `validations:['minlen:6']`
 - `maxlen:<number>`: Usage, `validations:['maxlen:15']`
-- `max:<number>`: Usage, `validations:['max:25']`
-- `file-size-mb:<number>`: Usage, `validations:['file-size-mb:30']` - for file upload
+- `min:<number>`: Usage, `validations:['min:18']` - the value as a whole number must be at least this
+- `max:<number>`: Usage, `validations:['max:25']` - the value as a whole number must be at most this
+- `file-size-mb:<number>`: Usage, `validations:['file-size-mb:30']` - for file inputs: each picked file must be at most this many MB
 
-Every validation listed above also comes with a very good default error message.
+Every validation listed above also comes with a default error message, built from the field's label.
 
 Finally, the validations can be combined to form a complex graph of validations based on use cases by combining them in a single array of validations. For instance, a required field that also should be an email field could be configured thus:
 
@@ -396,9 +458,21 @@ Finally, the validations can be combined to form a complex graph of validations 
 />
 ```
 
+### 6. Helpers
+
+Besides `microform` itself (the default export) and its types, the package exports a few helpers:
+
+```ts
+import { isURL, detectMedia, extensionOf } from '@steveesamson/microform';
+
+isURL('https://example.com'); // truthy for a valid http(s) or ftp URL, as the `url` validation checks
+detectMedia('cv.pdf', 'application/pdf'); // { kind: 'doc', fileType: 'pdf', contentType: 'application/pdf' }
+extensionOf('photo.PNG'); // 'png' (lower-cased, without the dot; '' when there is none)
+```
+
 # Overriding validators
 
-Validators could be overriden to provide custom validation and/or messages besides the default ones. For instance, let us overide the `len` validation rule. Every non-empty string/message returned from a validator's call becomes the error to be displayed to the user; and it shows up in the `errors` keyed by the field name.
+Any of the built-in validators listed above can be overridden, to change how it validates and/or its message. For instance, let us override the `len` validation rule. Every non-empty string/message returned from a validator's call becomes the error to be displayed to the user; and it shows up in the `errors` keyed by the field name.
 
 ### Approach 1
 
@@ -406,20 +480,20 @@ Validators could be overriden to provide custom validation and/or messages besid
 <script>
 import uform, { type FieldProps } from "@steveesamson/microform";
 // default form data, probably passed as props
-export let defaultData:any = {};
+let defaultData:any = $props();
 
-// Instatiate microform
+// Instantiate microform
 const { form, values, errors, submit, sanity } = uform({
     // Set default form data
     data:{...defaultData},
-    // Set a global event for validation, can be overriden on a each field.
-    // Possible values: blur, change, input, keyup
+    // Set a global event for validation, can be overridden on each field.
+    // Possible values: blur, change, input, keyup, keydown
     options:{
         // Default event that triggers validation
         validateEvent:'blur',
         // Configure validators here
         validators:{
-            len:({name, label, parts}:FieldProps) =>{
+            len:({value, label, parts}:FieldProps) =>{
                 if (!parts || parts.length < 2) {
                     return `${label}: length validation requires length.`;
                 }
@@ -432,7 +506,7 @@ const { form, values, errors, submit, sanity } = uform({
 </script>
 ```
 
-Instead of using the literal validation keys like `len`, `required` etc., while overriding validators, the exported key namee could be used. The key names are:
+Instead of using the literal validation keys like `len`, `required` etc., while overriding validators, the exported key names could be used. The key names are:
 
 - IS_REQUIRED = `required`
 - IS_EMAIL = `email`
@@ -447,8 +521,8 @@ Instead of using the literal validation keys like `len`, `required` etc., while 
 - IS_LEN = `len`
 - IS_MIN = `min`
 - IS_MAX = `max`
-- IT_MATCHES = `match`
-- IS_FILE_SIZE_MB = `file-size-mb`
+- IS_MATCH_FOR = `match`
+- IS_MAX_FILE_SIZE = `file-size-mb`
 
 Therefore, the following is equivalent to the configuration in `Approach 1`:
 
@@ -458,20 +532,20 @@ Therefore, the following is equivalent to the configuration in `Approach 1`:
 <script>
 import uform, { type FieldProps, IS_LEN } from "@steveesamson/microform";
 // default form data, probably passed as props
-export let defaultData:any = {};
+let defaultData:any = $props();
 
-// Instatiate microform
+// Instantiate microform
 const { form, values, errors, submit, sanity } = uform({
     // Set default form data
     data:{...defaultData},
-    // Set a global event for validation, can be overriden on a each field.
-    // Possible values: blur, change, input, keyup
+    // Set a global event for validation, can be overridden on each field.
+    // Possible values: blur, change, input, keyup, keydown
     options:{
         // Default event that triggers validation
         validateEvent:'blur',
         // Configure validators here
         validators:{
-            [IS_LEN]:({name, label, parts}:FieldProps) =>{
+            [IS_LEN]:({value, label, parts}:FieldProps) =>{
                 if (!parts || parts.length < 2) {
                     return `${label}: length validation requires length.`;
                 }
