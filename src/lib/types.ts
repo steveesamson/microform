@@ -153,7 +153,12 @@ export type MicroFormReturn = {
 	form: (node: HTMLElement, eventProps?: ActionOptions) => void;
 	submit: (formNode: HTMLFormElement, handler: FormSubmit) => void;
 	onsubmit: (handler: FormSubmit) => (e: Event) => void;
-	reset: () => void;
+	/**
+	 * Puts the form back to its starting `data`: clears the errors, empties the file inputs and
+	 * frees their `blob:` previews. Given `data`, it first makes that the new starting data, so it
+	 * also loads values that arrive after the form is made (later resets return to them).
+	 */
+	reset: (data?: Params) => void;
 	files:PendingUploads;
 };
 export type Microform = (props?: MicroFormProps) => MicroFormReturn;

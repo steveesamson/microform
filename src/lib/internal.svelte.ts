@@ -17,11 +17,14 @@ export type FormState = {
 }
 export type FormStore = FormState & {
 	validationMap: Params;
-	reset: () => void;
+	/** Puts the form back to its starting data, or makes `next` the new starting data and loads it. */
+	reset: (next?: Params) => void;
 }
 export const formStore = (data: Params): FormStore => {
 
 	const validationMap: Params = {};
+	// What reset() puts the form back to: the starting data, until reset(next) replaces it.
+	let baseline: Params = { ...data };
 	// form state
 	const state: FormValues = $state<FormState>({
 		values: { ...data },
@@ -44,8 +47,9 @@ export const formStore = (data: Params): FormStore => {
 		get sanity() {
 			return state.sanity;
 		},
-		reset() {
-			resetObject(state.values, data);
+		reset(next?: Params) {
+			if (next) baseline = { ...next };
+			resetObject(state.values, baseline);
 			resetObject(state.errors);
 			resetObject(state.unfits);
 			state.sanity.ok = false;
@@ -53,12 +57,12 @@ export const formStore = (data: Params): FormStore => {
 			for (const [name, { nodeRef, html }] of nodeEntries) {
 				if (nodeRef) {
 					if (nodeRef.isContentEditable) {
-						nodeRef[html ? 'innerHTML' : 'textContent'] = data[name] || '';
+						nodeRef[html ? 'innerHTML' : 'textContent'] = baseline[name] || '';
 					} else if (isFileInput(nodeRef)) {
 						// Only '' can be written into a file input.
 						nodeRef.value = '';
 					} else if(isField(nodeRef) && !isExcluded(nodeRef)){
-						nodeRef['value'] = data[name] || '';
+						nodeRef['value'] = baseline[name] || '';
 					}
 				}
 			}

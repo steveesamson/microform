@@ -39,6 +39,32 @@ const submit = async () => {
 	await settle();
 };
 
+describe('reset with new data', () => {
+	it('writes it into the mounted fields and re-checks validity', async () => {
+		const { instance, onsave } = await setup();
+		instance.reset({ a: 'x', b: 'loaded', r: '1' });
+		await settle();
+		expect((screen.getByLabelText('b') as HTMLInputElement).value).toBe('loaded');
+		expect((screen.getByLabelText('a') as HTMLInputElement).value).toBe('x');
+		expect(instance.errors).toEqual({});
+		expect(instance.sanity.ok).toBe(true);
+		await submit();
+		expect(onsave).toHaveBeenCalledWith({ data: { a: 'x', b: 'loaded', r: '1' } });
+	});
+
+	it('goes back to the loaded data on a later reset', async () => {
+		const { instance } = await setup();
+		instance.reset({ a: 'x', b: 'loaded', r: '1' });
+		await settle();
+		await fill('b', 'edited');
+		expect(instance.values.b).toBe('edited');
+		instance.reset();
+		await settle();
+		expect(instance.values.b).toBe('loaded');
+		expect((screen.getByLabelText('b') as HTMLInputElement).value).toBe('loaded');
+	});
+});
+
 describe('form validity', () => {
 	it('starts invalid and blocks submit', async () => {
 		const { instance, onsave } = await setup();
