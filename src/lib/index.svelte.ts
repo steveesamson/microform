@@ -10,7 +10,7 @@ import type {
 	ValidatorMap,
 	ValidatorType
 } from './types.js';
-import { formStore } from './internal.svelte.js';
+import { formStore, type Params } from './internal.svelte.js';
 import { formAction } from './form-action.svelte.js';
 import { createFileRegistry, extensionOf } from './media-files.js';
 
@@ -131,9 +131,10 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		pendingFiles.clear();
 		picked = {};
 	};
-	const reset = () => {
+	// `next` becomes the new starting data. An Event is ignored, so `onclick={reset}` still just resets.
+	const reset = (next?: Params) => {
 		clear();
-		resetStore();
+		resetStore(next instanceof Event ? undefined : next);
 	}
 
 	const files: PendingUploads = {

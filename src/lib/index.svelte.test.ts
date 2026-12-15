@@ -245,6 +245,34 @@ describe('reset', () => {
 		expect(submitValid(form)).not.toHaveProperty('files');
 		expect(form.files.add(file('cat.png'))).toBeDefined();
 	});
+
+	it('loads new data, which later resets return to', () => {
+		const form = create({ title: 'Hello', draft: 'yes' });
+		form.values.title = 'changed';
+		form.reset({ title: 'Loaded', author: 'Ada' });
+		// New keys are added and keys the new data doesn't have are dropped.
+		expect(form.values).toEqual({ title: 'Loaded', author: 'Ada' });
+		form.values.title = 'edited';
+		form.reset();
+		expect(form.values).toEqual({ title: 'Loaded', author: 'Ada' });
+	});
+
+	it('keeps its own copy of the new data', () => {
+		const form = create();
+		const loaded = { title: 'Loaded' };
+		form.reset(loaded);
+		loaded.title = 'mutated';
+		form.values.title = 'edited';
+		form.reset();
+		expect(form.values.title).toBe('Loaded');
+	});
+
+	it('ignores an event, so it can be a click handler', () => {
+		const form = create({ title: 'Hello' });
+		form.values.title = 'changed';
+		form.reset(new MouseEvent('click') as unknown as Params);
+		expect(form.values).toEqual({ title: 'Hello' });
+	});
 });
 
 describe('docs upload example', () => {

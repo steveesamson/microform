@@ -78,7 +78,16 @@ On the instantiation of `microform`, we have access to:
 - `form`, which is a `svelte action` that actually does the `microform` magic.
 - `submit`, which is another `svelte action` to handle form submission.
 - `sanity`, a `FormSanity`, whose `ok` property is `true` when every registered field passes its validations.
-- `reset`, a function that puts the form back to its starting `data`: it clears the errors, empties the file inputs and frees their `blob:` previews.
+- `reset`, a function that puts the form back to its starting `data`: it clears the errors, empties the file inputs and frees their `blob:` previews. Given new data, `reset(data)` first makes that the starting data, so it loads values that arrive after the form is made, such as a record fetched for an edit form. Later resets return to it.
+
+  ```ts
+  const { reset } = uform({ data: { name: '', email: '' } });
+  const user = await fetchUser(id);
+  reset(user); // the fields show the user; Cancel (reset()) comes back here
+  ```
+
+  An event is ignored, so `onclick={reset}` still just resets.
+
 - `onsubmit`, which takes your handler and returns an event listener, for submitting from a button instead of the `submit` action.
 - `files`, with `add`, `remove` and `clear`, to manage the form's media list (see “File attachments and media” below).
 

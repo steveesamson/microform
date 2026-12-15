@@ -60,11 +60,11 @@ export const resetObject = (target: FormValues, data: Params | undefined = undef
 	if (data) {
 		const defaultKeys = Object.keys({ ...data });
 		for (const [key,] of Object.entries(target)) {
-			if (defaultKeys.includes(key)) {
-				target[key] = data[key];
-			} else {
-				delete target[key];
-			}
+			if (!defaultKeys.includes(key)) delete target[key];
+		}
+		// Every key in data, including any the target doesn't have yet.
+		for (const key of defaultKeys) {
+			target[key] = data[key];
 		}
 	} else {
 		for (const [key,] of Object.entries(target)) {
