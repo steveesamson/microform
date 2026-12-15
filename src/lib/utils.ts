@@ -1,5 +1,5 @@
 import type { Params } from "./internal.svelte.js";
-import type { FormValues } from "./types.js";
+import type { FormValues, FieldType } from "./types.js";
 
 type TEvent = {
 	target: HTMLElement;
@@ -11,7 +11,7 @@ export const getEditableContent = (e: TEvent, isHtml: boolean) => {
 		return { text, value: text };
 	}
 	if (!text) {
-		 el.innerHTML = '';
+		el.innerHTML = '';
 		return { value: '', text };
 	}
 
@@ -74,11 +74,41 @@ export const resetObject = (target: FormValues, data: Params | undefined = undef
 
 }
 
-export const debounce = (func: (...args: any[]) => any, delay: number = 1000) => {
+export const debounce = <A extends unknown[]>(func: (...args: A) => unknown, delay: number = 1000) => {
 	let timeoutId: ReturnType<typeof setTimeout>;
-	return function (...par: any[]) {
-		const context = this;
+	return function (this: unknown, ...par: A) {
 		clearTimeout(timeoutId);
-		timeoutId = setTimeout(() => func.apply(context, par), delay);
+		// Arrow function keeps the caller's `this` without aliasing it.
+		timeoutId = setTimeout(() => func.apply(this, par), delay);
 	};
 }
+
+export const isField = (node: unknown): node is FieldType => {
+	return (
+		node instanceof HTMLSelectElement ||
+		node instanceof HTMLInputElement ||
+		node instanceof HTMLTextAreaElement
+	);
+};
+
+export const isExcluded = (node: unknown) => {
+	return (
+		node instanceof HTMLInputElement && ['radio', 'checkbox'].includes(node.type.toLowerCase())
+	);
+};
+
+export const isCheckbox = (node: unknown) => {
+	return node instanceof HTMLInputElement && ['checkbox'].includes(node.type.toLowerCase());
+};
+
+export const isRadio = (node: unknown) => {
+	return node instanceof HTMLInputElement && ['radio'].includes(node.type.toLowerCase());
+};
+
+export const isFileInput = (node: unknown): node is HTMLInputElement => {
+	return node instanceof HTMLInputElement && node.type.toLowerCase() === 'file';
+};
+
+/** The names of the files picked in a file input, as a field value: '' when none. */
+export const fileNames = (node: HTMLInputElement): string =>
+	Array.from(node.files ?? [], (file) => file.name).join(', ');

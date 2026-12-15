@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Params } from '$lib/internal.svelte.js';
 	import type { FormAction, FormErrors, FormSanity, FormSubmit, FormValues } from '$lib/types.js';
+	
 
 	type Props = {
 		form: FormAction;
@@ -9,7 +10,7 @@
 		errors: FormErrors;
 		sanity: FormSanity;
 		reset: () => void;
-		onsubmit: (data: Params) => void;
+		onsubmit: FormSubmit;
 	};
 
 	let {
@@ -38,10 +39,11 @@
 	];
 </script>
 
-<form id="test-form" use:submit={onsubmit}>
+<form id="test-form" class="not-prose" use:submit={onsubmit}>
 	<h1>Microform demo</h1>
 
 	<div>
+		
 		<label for="fullname">
 			Name:
 			<input type="text" name="fullname" id="fullname" use:form={{ validations: ['required'] }} />
@@ -192,64 +194,86 @@
 <div class="spacer">&nbsp;</div>
 
 <style>
-	.spacer {
-		margin: 1rem;
-	}
+	/* Plain-HTML demo styled with the site theme's colours (daisyUI variables). */
 	form {
-		width: min(100%, 25em);
+		width: min(100%, 28em);
 		margin-inline: auto;
-		background-color: #efefef;
-		border: 1px solid #ddd;
+		background-color: var(--color-base-200);
+		border: 1px solid var(--color-base-300);
 		padding: 1rem;
-		border-radius: 0.5rem;
+		border-radius: var(--radius-box, 1rem);
 	}
 	form > div {
-		padding: 1.5rem;
+		padding: 1rem;
 	}
 	small {
-		color: tomato;
+		color: var(--color-error);
 		font-size: 0.75rem;
 	}
 	label {
 		display: grid;
-		gap: 0.5rem;
+		gap: 0.375rem;
 		margin-block-end: 1rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	label span {
+		font-weight: 400;
 	}
 	h1 {
 		text-align: center;
+		margin-block: 0.5rem 0;
+		font-size: 1.5rem;
+		font-weight: 700;
+	}
+	.spacer {
+		margin: 1rem;
 	}
 
 	input:not([type='radio'], [type='checkbox']),
 	textarea,
 	select,
 	[contenteditable='true'] {
-		padding: 0.5rem 1rem;
+		padding: 0.5rem 0.75rem;
 		outline: none;
-		border: 1px solid #ddd;
-		color: #333;
-		background-color: #fff;
+		border: 1px solid var(--color-base-300);
+		border-radius: var(--radius-field, 0.5rem);
+		color: var(--color-base-content);
+		background-color: var(--color-base-100);
+		font-weight: 400;
+		min-width: 0;
+		max-width: 100%;
+	}
+	input:not([type='radio'], [type='checkbox']):focus,
+	textarea:focus,
+	select:focus,
+	[contenteditable='true']:focus {
+		border-color: var(--color-primary);
 	}
 
+	section {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: flex-end;
+	}
 	button {
-		font-size: 1rem;
-		padding: 0.25em 1em;
-		border: 1px solid #ddd;
-		background-color: #efefef;
-		border-radius: 5px;
+		font-size: 0.875rem;
+		padding: 0.4em 1.2em;
+		border: 1px solid var(--color-base-300);
+		color: var(--color-base-content);
+		background-color: var(--color-base-100);
+		border-radius: var(--radius-field, 0.5rem);
 		cursor: pointer;
 	}
 
 	button[type='submit'] {
-		color: white;
-		border-color: tomato;
-		background-color: tomato;
+		color: var(--color-primary-content);
+		border-color: var(--color-primary);
+		background-color: var(--color-primary);
 	}
 
 	button[type='submit']:disabled {
-		border: 1px solid #ddd;
-		background-color: #efefef;
-		color: #888;
-		filter: brightness(85%);
+		opacity: 0.5;
 		cursor: not-allowed;
 	}
 </style>
