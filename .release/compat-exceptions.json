@@ -1,1 +1,31 @@
-{}
+{
+	"2.1.1": {
+		"api": [
+			{
+				"export": "SubmittedFiles",
+				"check": "input",
+				"reason": "SubmittedFiles gains a required `removed` (uploaded media taken out of the form, to delete). microform always sets it, so submit handlers and code that reads `files` are unaffected; only code that builds a SubmittedFiles itself (e.g. a test mock of a submit) must add `removed: new Set()`. Accepted for 2.2.0."
+			},
+			{
+				"export": "FormSubmitData",
+				"check": "input",
+				"reason": "Follows from the SubmittedFiles.removed addition: this type holds a SubmittedFiles. Accepted for 2.2.0."
+			},
+			{
+				"export": "FormSubmit",
+				"check": "output",
+				"reason": "Follows from the SubmittedFiles.removed addition: this type holds a SubmittedFiles. Accepted for 2.2.0."
+			},
+			{
+				"export": "MicroFormReturn",
+				"check": "input",
+				"reason": "Follows from the SubmittedFiles.removed addition: this type holds a SubmittedFiles. Accepted for 2.2.0."
+			},
+			{
+				"export": "Microform",
+				"check": "input",
+				"reason": "Follows from the SubmittedFiles.removed addition: this type holds a SubmittedFiles. Accepted for 2.2.0."
+			}
+		]
+	}
+}
