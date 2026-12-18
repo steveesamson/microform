@@ -100,14 +100,22 @@ export type SubmittedFiles = {
 	 * in list order: `pendings[item.url].file` is the item's File.
 	 */
 	readonly pendings: Record<string, PreviewableMedia>;
-	/** Cleans up once uploads are done: frees every `blob:` preview URL and forgets the files. */
+	/**
+	 * The URLs of uploaded media (items with `uploaded: true`) taken out of the form, to delete from
+	 * storage once the save went through. Links and files never uploaded are not in it.
+	 */
+	readonly removed: ReadonlySet<string>;
+	/**
+	 * Cleans up once the save went through: frees every `blob:` preview URL, forgets the files and
+	 * forgets the removed URLs.
+	 */
 	clear: () => void;
 };
 /** What a submit handler receives. */
 export type FormSubmitData = {
 	/** The form's values. `media`, when the form has one, lists each item once (matched by url). */
 	data: FormValues;
-	/** Present only when the form has files picked from the device still to upload. */
+	/** Present only when the form has files to upload (`pendings`) or uploaded media to delete (`removed`). */
 	files?: SubmittedFiles;
 };
 export type FormSubmit = (submitted: FormSubmitData) => void | Promise<void>;
@@ -131,16 +139,20 @@ export type PendingUploads = {
 	/**
 	 * Appends to `values.media`. A File is kept until submit (undefined if a file of that name was
 	 * already added, or it is empty); its kind and fileType are worked out from the file unless `kind` is given.
-	 * A URL string is added as a link, with nothing to upload.
+	 * A URL string is added as a link, with nothing to upload. Adding back the URL of an uploaded
+	 * item that was removed restores that item, so it is no longer in `files.removed` (e.g. on undo).
 	 */
 	add: {
 		(file: File, kind?: MediaKind): PreviewableMedia | undefined;
 		(url: string, kind: MediaKind, fileType?: string): PreviewableMedia;
 	};
-	/** Removes an item from `values.media` (matched by url) and forgets its file, if any. */
+	/**
+	 * Removes an item from `values.media` (matched by url) and forgets its file, if any. An uploaded
+	 * item (`uploaded: true`) is noted in the submitted `files.removed`, until it is added back.
+	 */
 	remove: (m: PreviewableMedia) => void;
 	/**
-	 * Cleans up: frees every pending file's `blob:` preview URL and forgets the files.
+	 * Cleans up: frees every pending file's `blob:` preview URL, forgets the files and the removed URLs.
 	 * `values.media` and the fields are left as they are; use `reset()` for those.
 	 */
 	clear: () => void;
@@ -172,4 +184,9 @@ export type PreviewableMedia = {
 	fileType: string;
 	fileName?: string;
 	file?: File;
+	/**
+	 * Set by whatever uploaded the file, when it put the uploaded URL in place of the `blob:` one:
+	 * the URL is in your storage, so removing the item lists it in `files.removed`. Links leave it unset.
+	 */
+	uploaded?: boolean;
 };
