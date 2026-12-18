@@ -17,7 +17,11 @@ const setup = async (
 ) => {
 	let instance!: MicroFormReturn;
 	const onsave = vi.fn();
-	const view = render(Fixture, { ...props, onsave, expose: (f: MicroFormReturn) => (instance = f) });
+	const view = render(Fixture, {
+		...props,
+		onsave,
+		expose: (f: MicroFormReturn) => (instance = f)
+	});
 	await settle();
 	return { view, onsave, instance };
 };
@@ -188,7 +192,7 @@ describe('file inputs', () => {
 		]);
 	});
 
-	it('add each pick to a multiple input\'s files', async () => {
+	it("add each pick to a multiple input's files", async () => {
 		const { instance, onsave } = await setup({ withFile: true });
 		await fillOthers();
 		const first = file('one.png');
@@ -202,7 +206,7 @@ describe('file inputs', () => {
 		expect(sent(onsave)).toEqual([first, second]);
 	});
 
-	it('keep a multiple input\'s files when the dialog is cancelled', async () => {
+	it("keep a multiple input's files when the dialog is cancelled", async () => {
 		const { instance } = await setup({ withFile: true });
 		await fillOthers();
 		await choose('f', [file('one.png')]);
@@ -225,7 +229,7 @@ describe('file inputs', () => {
 		expect(sent(onsave)).toEqual([next]);
 	});
 
-	it('drop a single input\'s file when it is cleared, and require one again', async () => {
+	it("drop a single input's file when it is cleared, and require one again", async () => {
 		const { instance, onsave } = await setup({ withFile: true, fileMultiple: false });
 		await fillOthers();
 		await choose('f', [file('cv.pdf')]);

@@ -4,7 +4,12 @@ import type { Validator } from './types.js';
 import type { Params } from './internal.svelte.js';
 
 /** Validates one field as the form action does, returning its error ('' when it passes). */
-const check = async (value: string, validations: Validator[], values: Params = {}, label = 'Field') => {
+const check = async (
+	value: string,
+	validations: Validator[],
+	values: Params = {},
+	label = 'Field'
+) => {
 	const errors: Params = {};
 	const { validate } = useValidator(errors, values);
 	await validate({ name: 'f', label, value, validations });
@@ -18,11 +23,24 @@ describe('validations', () => {
 	});
 
 	it('build their messages from the label', async () => {
-		expect(await check('nope', ['email'], {}, 'Email Account')).toBe('Email Account should be a valid email.');
+		expect(await check('nope', ['email'], {}, 'Email Account')).toBe(
+			'Email Account should be a valid email.'
+		);
 	});
 
 	it('skip empty values, except required', async () => {
-		for (const rule of ['email', 'url', 'ip', 'number', 'integer', 'alpha', 'alphanum', 'len:3', 'min:1', 'max:1'] as Validator[]) {
+		for (const rule of [
+			'email',
+			'url',
+			'ip',
+			'number',
+			'integer',
+			'alpha',
+			'alphanum',
+			'len:3',
+			'min:1',
+			'max:1'
+		] as Validator[]) {
 			expect(await check('', [rule])).toBe('');
 		}
 	});
@@ -52,9 +70,9 @@ describe('validations', () => {
 
 	it('match compares with the named field in values', async () => {
 		expect(await check('s3cret', ['match:password'], { password: 's3cret' })).toBe('');
-		expect(await check('other', ['match:password'], { password: 's3cret' }, 'Confirm Password')).toBe(
-			'Confirm Password does not match Password.'
-		);
+		expect(
+			await check('other', ['match:password'], { password: 's3cret' }, 'Confirm Password')
+		).toBe('Confirm Password does not match Password.');
 	});
 
 	it('number, integer, url and ip', async () => {

@@ -77,7 +77,7 @@ export type ValidateEvent = 'input' | 'change' | 'keyup' | 'blur' | 'keydown';
 
 export type FormValues = Params;
 export type FormErrors = Params;
-export type Dirty = boolean;//Writable<boolean>;
+export type Dirty = boolean; //Writable<boolean>;
 
 export type ActionOptions = {
 	validateEvent?: ValidateEvent;
@@ -117,7 +117,6 @@ export type FormOptions = {
 	validators?: Partial<ValidatorMap<ValidatorType>>;
 	fieldWaitTimeInMilliSecond?: number;
 	debug?: boolean;
-
 };
 
 export type MicroFormProps = {
@@ -139,13 +138,13 @@ export type PendingUploads = {
 		(url: string, kind: MediaKind, fileType?: string): PreviewableMedia;
 	};
 	/** Removes an item from `values.media` (matched by url) and forgets its file, if any. */
-	remove:(m:PreviewableMedia) => void;
+	remove: (m: PreviewableMedia) => void;
 	/**
 	 * Cleans up: frees every pending file's `blob:` preview URL and forgets the files.
 	 * `values.media` and the fields are left as they are; use `reset()` for those.
 	 */
 	clear: () => void;
-}
+};
 export type MicroFormReturn = {
 	values: FormValues;
 	errors: FormErrors;
@@ -159,11 +158,11 @@ export type MicroFormReturn = {
 	 * also loads values that arrive after the form is made (later resets return to them).
 	 */
 	reset: (data?: Params) => void;
-	files:PendingUploads;
+	files: PendingUploads;
 };
 export type Microform = (props?: MicroFormProps) => MicroFormReturn;
 
-export type MediaKind = 'video' | 'image' | 'doc' | "avatar" | "hero";
+export type MediaKind = 'video' | 'image' | 'doc' | 'avatar' | 'hero';
 export type MediaType = 'file' | 'url';
 
 export type PreviewableMedia = {
@@ -173,4 +172,4 @@ export type PreviewableMedia = {
 	fileType: string;
 	fileName?: string;
 	file?: File;
-}
+};

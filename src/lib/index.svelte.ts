@@ -28,7 +28,7 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		validators: {} as ValidatorMap<ValidatorType>,
 		fieldWaitTimeInMilliSecond: 200,
 		debug: false
-	}
+	};
 	const { options: userOptions = {}, data = {} } = props || {};
 	const options: FormOptions = { ...defaultOptions, ...userOptions };
 	// form state
@@ -37,7 +37,8 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 	const pendingFiles = createFileRegistry();
 	// The media items each file input attached, by field name.
 	let picked: Record<string, PreviewableMedia[]> = {};
-	const attachedNames = (name: string) => (picked[name] ?? []).map((item) => item.fileName).join(', ');
+	const attachedNames = (name: string) =>
+		(picked[name] ?? []).map((item) => item.fileName).join(', ');
 	// A `multiple` input adds to its files; a single one replaces its file. Returns the field's value.
 	const pickFiles = (name: string, chosen: File[], input: HTMLInputElement) => {
 		if (!input.multiple) for (const item of [...(picked[name] ?? [])]) remove(item);
@@ -46,9 +47,17 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		return attachedNames(name);
 	};
 
-	const form = formAction(values, errors, unfits, (_sanity: boolean) => {
-		sanity.ok = _sanity;
-	}, options, validationMap, pickFiles);
+	const form = formAction(
+		values,
+		errors,
+		unfits,
+		(_sanity: boolean) => {
+			sanity.ok = _sanity;
+		},
+		options,
+		validationMap,
+		pickFiles
+	);
 
 	const handleSubmit = (e: Event, handler: FormSubmit) => {
 		e.preventDefault();
@@ -66,7 +75,6 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		}
 		if (Object.keys(pendings).length) handler({ data, files: { pendings, clear } });
 		else handler({ data });
-
 	};
 
 	const onsubmit = (handler: FormSubmit) => {
@@ -76,15 +84,13 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 	};
 
 	const submit = (formNode: HTMLFormElement, handler: FormSubmit) => {
-
 		$effect(() => {
 			const localHandler = (e: SubmitEvent) => {
 				handleSubmit(e, handler);
 			};
 			formNode.addEventListener('submit', localHandler);
 			return () => formNode.removeEventListener('submit', localHandler);
-		})
-
+		});
 	};
 
 	// values.media is the only record of the form's media; the registry just holds the File objects.
@@ -94,7 +100,11 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 	};
 	function add(file: File, kind?: MediaKind): PreviewableMedia | undefined;
 	function add(url: string, kind: MediaKind, fileType?: string): PreviewableMedia;
-	function add(source: File | string, kind?: MediaKind, fileType?: string): PreviewableMedia | undefined {
+	function add(
+		source: File | string,
+		kind?: MediaKind,
+		fileType?: string
+	): PreviewableMedia | undefined {
 		const list = mediaList();
 		if (typeof source !== 'string') {
 			const media = pendingFiles.add(source, kind);
@@ -113,7 +123,7 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		list.push(media);
 		return media;
 	}
-	const remove = (m:PreviewableMedia) => {
+	const remove = (m: PreviewableMedia) => {
 		if (m.type === 'file') pendingFiles.remove(m);
 		const list = mediaList();
 		const index = list.findIndex((item) => item.url === m.url);
@@ -125,7 +135,7 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 			items.splice(at, 1);
 			values[field] = attachedNames(field);
 		}
-	}
+	};
 	// Frees every blob: URL and forgets the pending files; values are left as they are.
 	const clear = () => {
 		pendingFiles.clear();
@@ -135,13 +145,13 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 	const reset = (next?: Params) => {
 		clear();
 		resetStore(next instanceof Event ? undefined : next);
-	}
+	};
 
 	const files: PendingUploads = {
 		add,
 		remove,
 		clear
-	}
+	};
 	return {
 		values,
 		errors,

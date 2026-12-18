@@ -26,7 +26,11 @@ describe('detectMedia', () => {
 	});
 
 	it('falls back to the extension when the type is missing or generic', () => {
-		expect(detectMedia('photo.JPG', '')).toMatchObject({ kind: 'image', fileType: 'jpg', contentType: 'image/jpeg' });
+		expect(detectMedia('photo.JPG', '')).toMatchObject({
+			kind: 'image',
+			fileType: 'jpg',
+			contentType: 'image/jpeg'
+		});
 		expect(detectMedia('b.pdf', 'application/octet-stream')).toMatchObject({
 			kind: 'doc',
 			contentType: 'application/pdf'

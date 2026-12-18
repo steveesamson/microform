@@ -61,7 +61,12 @@ describe('files.add', () => {
 	it('adds a picked file as a pending media item', () => {
 		const form = create();
 		const item = form.files.add(file('cat.png', 'png', 'image/png'));
-		expect(item).toMatchObject({ type: 'file', kind: 'image', fileType: 'png', fileName: 'cat.png' });
+		expect(item).toMatchObject({
+			type: 'file',
+			kind: 'image',
+			fileType: 'png',
+			fileName: 'cat.png'
+		});
 		expect(item?.url).toMatch(/^blob:/);
 		expect(media(form)).toHaveLength(1);
 	});
@@ -83,7 +88,12 @@ describe('files.add', () => {
 		const form = create();
 		const first = form.files.add('https://x.com/clip.mp4?t=1', 'video');
 		const again = form.files.add('https://x.com/clip.mp4?t=1', 'video');
-		expect(first).toEqual({ url: 'https://x.com/clip.mp4?t=1', type: 'url', kind: 'video', fileType: 'mp4' });
+		expect(first).toEqual({
+			url: 'https://x.com/clip.mp4?t=1',
+			type: 'url',
+			kind: 'video',
+			fileType: 'mp4'
+		});
 		expect(again).toEqual(first);
 		expect(media(form)).toHaveLength(1);
 	});
@@ -168,8 +178,13 @@ describe('submit with media', () => {
 });
 
 describe('submitted files', () => {
-	it('map each pending item\'s url to the item with its file', () => {
-		const stored = { url: 'https://cdn.example.com/old.png', type: 'file', kind: 'image', fileType: 'png' };
+	it("map each pending item's url to the item with its file", () => {
+		const stored = {
+			url: 'https://cdn.example.com/old.png',
+			type: 'file',
+			kind: 'image',
+			fileType: 'png'
+		};
 		const form = create({ media: [stored] });
 		const catFile = file('cat.png');
 		const cat = form.files.add(catFile)!;
@@ -276,7 +291,7 @@ describe('reset', () => {
 });
 
 describe('docs upload example', () => {
-	it('swaps each pending item\'s blob: URL for the uploaded one, then cleans up', async () => {
+	it("swaps each pending item's blob: URL for the uploaded one, then cleans up", async () => {
 		const form = create();
 		const cv = form.files.add(file('cv.pdf'))!;
 		const link = form.files.add('https://example.com/a.mp4', 'video');
@@ -321,15 +336,36 @@ describe('package entry', () => {
 		expect(entry.extensionOf('photo.PNG')).toBe('png');
 		expect(entry.extensionOf('README')).toBe('');
 		expect({
-			IS_REQUIRED: entry.IS_REQUIRED, IS_EMAIL: entry.IS_EMAIL, IS_URL: entry.IS_URL, IS_IP: entry.IS_IP,
-			IS_INTEGER: entry.IS_INTEGER, IS_NUMBER: entry.IS_NUMBER, IS_ALPHA: entry.IS_ALPHA,
-			IS_ALPHANUM: entry.IS_ALPHANUM, IS_MIN_LEN: entry.IS_MIN_LEN, IS_MAX_LEN: entry.IS_MAX_LEN,
-			IS_LEN: entry.IS_LEN, IS_MIN: entry.IS_MIN, IS_MAX: entry.IS_MAX,
-			IS_MATCH_FOR: entry.IS_MATCH_FOR, IS_MAX_FILE_SIZE: entry.IS_MAX_FILE_SIZE
+			IS_REQUIRED: entry.IS_REQUIRED,
+			IS_EMAIL: entry.IS_EMAIL,
+			IS_URL: entry.IS_URL,
+			IS_IP: entry.IS_IP,
+			IS_INTEGER: entry.IS_INTEGER,
+			IS_NUMBER: entry.IS_NUMBER,
+			IS_ALPHA: entry.IS_ALPHA,
+			IS_ALPHANUM: entry.IS_ALPHANUM,
+			IS_MIN_LEN: entry.IS_MIN_LEN,
+			IS_MAX_LEN: entry.IS_MAX_LEN,
+			IS_LEN: entry.IS_LEN,
+			IS_MIN: entry.IS_MIN,
+			IS_MAX: entry.IS_MAX,
+			IS_MATCH_FOR: entry.IS_MATCH_FOR,
+			IS_MAX_FILE_SIZE: entry.IS_MAX_FILE_SIZE
 		}).toEqual({
-			IS_REQUIRED: 'required', IS_EMAIL: 'email', IS_URL: 'url', IS_IP: 'ip', IS_INTEGER: 'integer',
-			IS_NUMBER: 'number', IS_ALPHA: 'alpha', IS_ALPHANUM: 'alphanum', IS_MIN_LEN: 'minlen',
-			IS_MAX_LEN: 'maxlen', IS_LEN: 'len', IS_MIN: 'min', IS_MAX: 'max', IS_MATCH_FOR: 'match',
+			IS_REQUIRED: 'required',
+			IS_EMAIL: 'email',
+			IS_URL: 'url',
+			IS_IP: 'ip',
+			IS_INTEGER: 'integer',
+			IS_NUMBER: 'number',
+			IS_ALPHA: 'alpha',
+			IS_ALPHANUM: 'alphanum',
+			IS_MIN_LEN: 'minlen',
+			IS_MAX_LEN: 'maxlen',
+			IS_LEN: 'len',
+			IS_MIN: 'min',
+			IS_MAX: 'max',
+			IS_MATCH_FOR: 'match',
 			IS_MAX_FILE_SIZE: 'file-size-mb'
 		});
 	});
