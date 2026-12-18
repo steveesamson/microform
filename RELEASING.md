@@ -6,7 +6,7 @@ Releases are made by two GitHub Actions workflows. You never edit the version by
    1. checks that `package.json` is at the version npm has;
    2. checks the bump is allowed (see below), and stops if it is too small;
    3. bumps `package.json`;
-   4. rebuilds the docs site in `docs/` (with `BASE_PATH=/microform`), so the site shows the new version;
+   4. formats `README.md`, regenerates the docs page from it and rebuilds the docs site in `docs/` (with `BASE_PATH=/microform`), so the site shows the new version;
    5. runs `check`, `lint` and `test`;
    6. opens a **Release vX.Y.Z** pull request. Its description has the compatibility report.
 2. **Publish** ([`publish.yml`](.github/workflows/publish.yml)). Merging the release pull request starts it. It checks the bump again, runs the checks, publishes to npm with provenance, then tags `vX.Y.Z` and creates the GitHub Release with generated notes. GitHub Pages serves `docs/` from `main`, so the docs site updates at the same time.
@@ -68,6 +68,10 @@ If the check reports a change you have decided is not breaking in practice, reco
 ```
 
 `check` is `value`, `output` or `input`, as shown in the report.
+
+## The docs page
+
+`src/routes/+page.md` is generated from `README.md` (`pnpm docs:sync`, also run by `pnpm build`). Edit `README.md` only. `pnpm lint` fails if the page is out of date.
 
 ## One-time setup
 

@@ -5,6 +5,8 @@
 <meta property="og:title" content="Microform home" />
 </svelte:head>
 
+<!-- Generated from README.md by `pnpm docs:sync`. Edit README.md instead. -->
+
 # microform
 
 `microform` is a tiny library for managing forms in `svelte/sveltekit`.
