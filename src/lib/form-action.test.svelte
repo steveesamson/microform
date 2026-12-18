@@ -44,7 +44,13 @@
 	{/if}
 	<input type="radio" name="r" value="1" aria-label="r1" use:form={{ validations: ['required'] }} />
 	{#if showR2}
-		<input type="radio" name="r" value="2" aria-label="r2" use:form={{ validations: ['required'] }} />
+		<input
+			type="radio"
+			name="r"
+			value="2"
+			aria-label="r2"
+			use:form={{ validations: ['required'] }}
+		/>
 	{/if}
 	{#if withFile}
 		<input
@@ -57,6 +63,9 @@
 	{/if}
 	{#if withNamed}
 		<input aria-label="named" use:form={{ name: 'supper_time', validations: ['required'] }} />
-		<input aria-label="labelled" use:form={{ name: 'nick', label: 'Your nickname', validations: ['required'] }} />
+		<input
+			aria-label="labelled"
+			use:form={{ name: 'nick', label: 'Your nickname', validations: ['required'] }}
+		/>
 	{/if}
 </form>

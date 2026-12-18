@@ -1,6 +1,16 @@
 import { onMount, untrack } from 'svelte';
 import { useValidator } from './form-validators.js';
-import { debounce, getEditableContent, makeName, isField, isCheckbox, isExcluded, isRadio, isFileInput, fileNames } from './utils.js';
+import {
+	debounce,
+	getEditableContent,
+	makeName,
+	isField,
+	isCheckbox,
+	isExcluded,
+	isRadio,
+	isFileInput,
+	fileNames
+} from './utils.js';
 import type {
 	ActionOptions,
 	FormOptions,
@@ -9,11 +19,10 @@ import type {
 	ValidateArgs,
 	ValidatorKey,
 	FormValues,
-	FormErrors,
+	FormErrors
 } from './types.js';
 
 import type { Params } from './internal.svelte.js';
-
 
 const checkFormFitness = (
 	values: FormValues,
@@ -49,22 +58,22 @@ export const formAction = (
 	}
 
 	const hasError = (next: string) => !!next;
-	let canWatch = false;// $state(false);
+	let canWatch = false; // $state(false);
 	const evaluateSanity = () => {
 		const { validate: validateUnfit } = useValidator(unfits, values, validators);
 		checkFormFitness(values, validationMap, validateUnfit);
 		const withErrors = Object.values(errors).some(hasError);
 		const withUnfits = Object.values(unfits).some(hasError);
 		onSanity(!withErrors && !withUnfits && canWatch);
-	}
+	};
 	$effect(() => {
 		if (options.debug) {
-			console.log('values changed...')
+			console.log('values changed...');
 		}
 		Object.values(values);
 		// evaluateSanity();
 		untrack(() => evaluateSanity());
-	})
+	});
 	// The nodes mounted under each name: radios and checkboxes share one name across several nodes.
 	const mounted: Record<string, HTMLElement[]> = {};
 	// When a field leaves the page, its rules and errors go with it, so a hidden field can't keep the form invalid.
@@ -89,15 +98,15 @@ export const formAction = (
 	const start = debounce(() => {
 		canWatch = true;
 		if (options.debug) {
-			console.log('microform initialized...')
+			console.log('microform initialized...');
 		}
-	}, options.fieldWaitTimeInMilliSecond!)
+	}, options.fieldWaitTimeInMilliSecond!);
 
 	return (node: HTMLElement, eventProps?: ActionOptions) => {
 		start();
 		const nodeName = isField(node) ? node.name : '';
 		const { name: dsname = nodeName } = node.dataset || {};
-		
+
 		const {
 			name = dsname,
 			validations = [],
@@ -151,7 +160,6 @@ export const formAction = (
 				values[name] = fvalue;
 			}
 
-
 			validate({ name, label, value: values[name], validations, node });
 		};
 
@@ -171,7 +179,7 @@ export const formAction = (
 				node.removeEventListener(validateEvent!, updateNode);
 				node.removeEventListener('change', pickFiles);
 				unregister(name, node);
-			}
-		})
+			};
+		});
 	};
 };

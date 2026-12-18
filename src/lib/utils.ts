@@ -1,5 +1,5 @@
-import type { Params } from "./internal.svelte.js";
-import type { FormValues, FieldType } from "./types.js";
+import type { Params } from './internal.svelte.js';
+import type { FormValues, FieldType } from './types.js';
 
 type TEvent = {
 	target: HTMLElement;
@@ -59,7 +59,7 @@ export const isValidFileSize = (node: HTMLInputElement | undefined, maxFileSizeI
 export const resetObject = (target: FormValues, data: Params | undefined = undefined): void => {
 	if (data) {
 		const defaultKeys = Object.keys({ ...data });
-		for (const [key,] of Object.entries(target)) {
+		for (const [key] of Object.entries(target)) {
 			if (!defaultKeys.includes(key)) delete target[key];
 		}
 		// Every key in data, including any the target doesn't have yet.
@@ -67,21 +67,23 @@ export const resetObject = (target: FormValues, data: Params | undefined = undef
 			target[key] = data[key];
 		}
 	} else {
-		for (const [key,] of Object.entries(target)) {
+		for (const [key] of Object.entries(target)) {
 			target[key] = '';
 		}
 	}
+};
 
-}
-
-export const debounce = <A extends unknown[]>(func: (...args: A) => unknown, delay: number = 1000) => {
+export const debounce = <A extends unknown[]>(
+	func: (...args: A) => unknown,
+	delay: number = 1000
+) => {
 	let timeoutId: ReturnType<typeof setTimeout>;
 	return function (this: unknown, ...par: A) {
 		clearTimeout(timeoutId);
 		// Arrow function keeps the caller's `this` without aliasing it.
 		timeoutId = setTimeout(() => func.apply(this, par), delay);
 	};
-}
+};
 
 export const isField = (node: unknown): node is FieldType => {
 	return (

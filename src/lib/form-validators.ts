@@ -20,9 +20,9 @@ export const REGEXES = {
 	ip: /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/g
 } as const;
 
-export const isURL = (value:string) =>{
+export const isURL = (value: string) => {
 	return value.match(REGEXES['url']);
-}
+};
 
 export const IS_REQUIRED = 'required';
 export const IS_EMAIL = 'email';
@@ -167,7 +167,6 @@ export const useValidator = (
 	values: FormValues,
 	validators: ValidatorMap<ValidatorType> = getDefaultValidators()
 ) => {
-
 	const setError = (name: string, error: string) => {
 		errors[name] = error ?? '';
 	};

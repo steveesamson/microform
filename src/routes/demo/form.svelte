@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Params } from '$lib/internal.svelte.js';
 	import type { FormAction, FormErrors, FormSanity, FormSubmit, FormValues } from '$lib/types.js';
-	
 
 	type Props = {
 		form: FormAction;
@@ -43,7 +42,6 @@
 	<h1>Microform demo</h1>
 
 	<div>
-		
 		<label for="fullname">
 			Name:
 			<input type="text" name="fullname" id="fullname" use:form={{ validations: ['required'] }} />
