@@ -60,9 +60,10 @@ const { form, values, errors, submit, onsubmit, sanity, reset, files } = uform({
 
 // Submit handler, called with { data, files }:
 // - data is the collected form data. If the form has a `media` list, each item appears once.
-// - files is there only when files picked from the device still need uploading:
-//   files.pendings maps each item's blob: URL to the item with its File, and
-//   files.clear() frees the previews once you're done.
+// - files is there only when there is storage work to do:
+//   files.pendings maps each blob: URL of a file still to upload to the item with its File,
+//   files.removed holds the URLs of uploaded media taken out of the form, to delete, and
+//   files.clear() frees the previews and forgets both once you're done.
 // Only called when the form is valid: every registered field passes its validations
 // (and the start-up wait, fieldWaitTimeInMilliSecond, has passed).
 const onSubmit = ({ data, files }: FormSubmitData) => {
@@ -404,18 +405,30 @@ When files are picked:
 - with `multiple`, each pick adds to the input's files, so people can pick from several folders, and cancelling the file dialog keeps them. Without it, picking again replaces the file, and clearing the input removes it.
 - `files.remove(item)` also takes the file's name out of the field's value.
 
-On submit, the handler gets `files` when there are files to upload, and leaves it out when there are none. `files.pendings` maps each item's `blob:` URL to the item with its `File`, in list order, so `files.pendings[item.url].file` is the `File` behind an item of `data.media`. `files.clear()` frees the previews once you're done.
+On submit, the handler gets `files` when there are files to upload or uploaded media to delete, and leaves it out when there are neither. `files.pendings` maps each item's `blob:` URL to the item with its `File`, in list order, so `files.pendings[item.url].file` is the `File` behind an item of `data.media`. `files.removed` holds the URLs of uploaded media taken out of the form (see “Uploaded media” below). `files.clear()` frees the previews and forgets both once you're done.
 
 ```ts
 const onSubmit = async ({ data, files }: FormSubmitData) => {
 	for (const item of data.media ?? []) {
 		const file = files?.pendings[item.url]?.file;
-		if (file) item.url = await upload(file); // your upload, e.g. to S3: swap the blob: preview for the stored URL
+		if (!file) continue;
+		// your upload, e.g. to S3: swap the blob: preview for the stored URL, and mark it as yours
+		Object.assign(item, { url: await upload(file), type: 'url', uploaded: true, file: undefined });
 	}
 	await save(data);
-	files?.clear(); // uploaded: free the blob: previews
+	if (files) await deleteFiles([...files.removed]); // only once the save went through
+	files?.clear(); // done: free the blob: previews
 };
 ```
+
+#### Uploaded media
+
+Once a file is uploaded, its item in `data.media` should carry the stored URL and `uploaded: true`, as in the example above, and be saved that way. The flag tells microform the URL is in your storage, not a link to someone else's:
+
+- `files.remove(item)` on an uploaded item lists its URL in the submitted `files.removed`, so you can delete the file once the save goes through. Links (no `uploaded`) and files never uploaded are just taken out.
+- Adding the URL back with `files.add(url, kind)`, e.g. on undo, restores the item, flag included, and takes it out of `files.removed`. A URL that is back in `data.media` by other means is left out too.
+- `files` is sent even when only `removed` has URLs, so an edit that only deletes media still reaches your handler with them. Read `files?.pendings` and `files?.removed` rather than assuming either is non-empty.
+- `files.clear()` and `reset()` forget the removed URLs. Media saved without the flag is never listed, so nothing is deleted by mistake.
 
 You can also manage the list yourself with `files`, for a custom picker or for links:
 
@@ -424,8 +437,8 @@ const { files } = uform();
 
 files.add(file); // a File: kept until submit, its kind and type worked out from the file
 files.add('https://youtu.be/abc', 'video'); // a link: added once, nothing to upload
-files.remove(item); // takes an item out of values.media, with its file
-files.clear(); // cleans up: frees every blob: URL and forgets the files; values stay as they are
+files.remove(item); // takes an item out of values.media, with its file; an uploaded item goes in files.removed
+files.clear(); // cleans up: frees every blob: URL, forgets the files and removed URLs; values stay as they are
 ```
 
 A second file with the same name as one already in the list is turned away, and so are empty files.

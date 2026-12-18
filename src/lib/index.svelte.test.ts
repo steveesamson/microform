@@ -370,3 +370,68 @@ describe('package entry', () => {
 		});
 	});
 });
+
+describe('removed uploads', () => {
+	const uploaded = (url: string): PreviewableMedia => ({
+		url,
+		type: 'url',
+		kind: 'image',
+		fileType: 'png',
+		uploaded: true
+	});
+	const editForm = () =>
+		create({ media: [uploaded('https://cdn.test/a.png'), uploaded('https://cdn.test/b.png')] });
+
+	it('lists an uploaded item taken out, and sends files for a removal alone', () => {
+		const form = editForm();
+		form.files.remove(media(form)[0]);
+		const { data, files } = submitValid(form);
+		expect(data.media.map((m: PreviewableMedia) => m.url)).toEqual(['https://cdn.test/b.png']);
+		expect(files?.pendings).toEqual({});
+		expect([...(files?.removed ?? [])]).toEqual(['https://cdn.test/a.png']);
+	});
+
+	it('leaves out links and files never uploaded', () => {
+		const form = create();
+		form.files.remove(form.files.add('https://x.com/a.png', 'image'));
+		form.files.remove(form.files.add(file('cat.png'))!);
+		expect(submitValid(form).files).toBeUndefined();
+	});
+
+	it('sends removed uploads alongside pending files', () => {
+		const form = editForm();
+		const cat = form.files.add(file('cat.png'))!;
+		form.files.remove(media(form)[1]);
+		const { files } = submitValid(form);
+		expect(Object.keys(files?.pendings ?? {})).toEqual([cat.url]);
+		expect([...(files?.removed ?? [])]).toEqual(['https://cdn.test/b.png']);
+	});
+
+	it('restores an uploaded item added back by url, flag included', () => {
+		const form = editForm();
+		form.files.remove(media(form)[0]);
+		const back = form.files.add('https://cdn.test/a.png', 'image');
+		expect(back).toEqual(uploaded('https://cdn.test/a.png'));
+		expect(submitValid(form).files).toBeUndefined();
+	});
+
+	it('leaves out a removed url that is back in the list by other means', () => {
+		const form = editForm();
+		const a = media(form)[0];
+		form.files.remove(a);
+		form.values.media = [...media(form), { ...a }];
+		expect(submitValid(form).files).toBeUndefined();
+	});
+
+	it('forgets removed uploads on clear and on reset', () => {
+		const form = editForm();
+		form.files.remove(media(form)[0]);
+		submitValid(form).files?.clear();
+		expect(submitValid(form).files).toBeUndefined();
+
+		const other = editForm();
+		other.files.remove(media(other)[0]);
+		other.reset();
+		expect(submitValid(other).files).toBeUndefined();
+	});
+});
