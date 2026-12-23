@@ -199,11 +199,6 @@ export type MicroFormReturn = {
 	 */
 	submit: FormSubmitter;
 	/**
-	 * Takes your submit handler and returns an event listener, for wiring it yourself:
-	 * `<form onsubmit={onsubmit(handler)}>`, or `onclick` on a button.
-	 */
-	onsubmit: (handler: FormSubmit) => (e: Event) => void;
-	/**
 	 * Puts the form back to its starting `data`: clears the errors, empties the file inputs and
 	 * frees their `blob:` previews. Given `data`, it first makes that the new starting data, so it
 	 * also loads values that arrive after the form is made (later resets return to them).

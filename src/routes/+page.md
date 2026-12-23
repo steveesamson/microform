@@ -41,7 +41,8 @@ Svelte 5.29 added [attachments](https://svelte.dev/docs/svelte/@attach) as the s
 </form>
 ```
 
-- **`use:submit` is gone.** Put `{@attach submit(handler)}` on the form, or on a `type="button"` button to submit on its click. To wire the listener yourself, `onsubmit={onsubmit(handler)}` still works, on any Svelte 5.
+- **`use:submit` is gone.** Put `{@attach submit(handler)}` on the form, or on a `type="button"` button to submit on its click.
+- **`onsubmit` is gone.** `uform()` no longer returns it. Change `<form onsubmit={onsubmit(handler)}>` to `<form {@attach submit(handler)}>`, and `<button onclick={onsubmit(handler)}>` to `<button type="button" {@attach submit(handler)}>`.
 - **`use:form` is gone.** Use `{@attach form({ ... })}`, with the same options, or `{@attach form()}` without any. It goes on an input, a select, a textarea or a contenteditable `div`; elsewhere, `svelte-check` reports a type error, and in development microform warns in the console.
 
 `{@attach ...}` needs Svelte 5.29 or later.
@@ -69,7 +70,7 @@ import uform, { type FormSubmitData } from "@steveesamson/microform";
 let defaultData:any = $props();
 
 // Instantiate microform
-const { form, values, errors, submit, onsubmit, sanity, reset, files } = uform({
+const { form, values, errors, submit, sanity, reset, files } = uform({
     // Set default form data
     data:{...defaultData},
     options:{
@@ -117,7 +118,6 @@ On the instantiation of `microform`, we have access to:
   An event is ignored, so `onclick={reset}` still just resets.
 
 - `submit`, which submits the form to your handler: `{@attach submit(handler)}`. On a `<form>` it listens for the form's submit; on a `<button>`, for its click. It stops the page from reloading and calls your handler only when the form is valid.
-- `onsubmit`, which takes your submit handler and returns an event listener, for wiring it yourself: `<form onsubmit={onsubmit(handler)}>`, or `onclick` on a button.
 - `files`, with `add`, `remove` and `clear`, to manage the form's media list (see “File attachments and media” below).
 
 ### In the view Html

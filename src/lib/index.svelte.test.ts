@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import microform from './index.svelte.js';
-import type { FieldElement, FormSubmitData, MicroFormReturn, PreviewableMedia } from './types.js';
+import type {
+	FieldElement,
+	FormSubmit,
+	FormSubmitData,
+	MicroFormReturn,
+	PreviewableMedia
+} from './types.js';
 import type { Params } from './internal.svelte.js';
 
 // microform() sets up effects, so it has to run inside an effect root.
@@ -19,12 +25,21 @@ afterEach(() => {
 
 const file = (name: string, body = 'x', type = '') => new File([body], name, { type });
 
+/** Dispatches a submit event on a form that has `submit(handler)` attached, as the browser would. */
+const fireSubmit = (form: MicroFormReturn, handler: FormSubmit) => {
+	const node = document.createElement('form');
+	const detach = form.submit(handler)(node);
+	const event = new Event('submit', { cancelable: true });
+	node.dispatchEvent(event);
+	detach();
+	return event;
+};
+
 /** Submits as a valid form would, returning what the handler got. */
 const submitValid = (form: MicroFormReturn) => {
 	form.sanity.ok = true;
 	const handler = vi.fn<(p: FormSubmitData) => void>();
-	const event = new Event('submit', { cancelable: true });
-	form.onsubmit(handler)(event);
+	const event = fireSubmit(form, handler);
 	expect(event.defaultPrevented).toBe(true);
 	expect(handler).toHaveBeenCalledOnce();
 	return handler.mock.calls[0][0];
@@ -43,8 +58,7 @@ describe('submit', () => {
 	it('does not call the handler while the form is invalid', () => {
 		const form = create({ title: 'Hello' });
 		const handler = vi.fn();
-		const event = new Event('submit', { cancelable: true });
-		form.onsubmit(handler)(event);
+		const event = fireSubmit(form, handler);
 		expect(event.defaultPrevented).toBe(true);
 		expect(handler).not.toHaveBeenCalled();
 	});
@@ -308,7 +322,7 @@ describe('docs upload example', () => {
 		vi.mocked(URL.revokeObjectURL).mockClear();
 		form.sanity.ok = true;
 		let done!: Promise<void>;
-		form.onsubmit((p) => (done = onSubmit(p)))(new Event('submit', { cancelable: true }));
+		fireSubmit(form, (p) => (done = onSubmit(p)));
 		await done;
 		expect(saved.media.map((m) => m.url)).toEqual(['https://cdn.example.com/cv.pdf', link.url]);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith(cv.url);

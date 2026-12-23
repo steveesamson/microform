@@ -87,12 +87,6 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		else handler({ data });
 	};
 
-	const onsubmit = (handler: FormSubmit) => {
-		return (e: Event) => {
-			handleSubmit(e, handler);
-		};
-	};
-
 	// The same handler gets back the same attachment, so `{@attach submit(save)}` is not
 	// re-attached when its expression is re-evaluated.
 	const submitters = new WeakMap<FormSubmit, SubmitAttachment>();
@@ -184,7 +178,6 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		sanity,
 		form,
 		submit,
-		onsubmit,
 		reset,
 		files
 	};
