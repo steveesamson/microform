@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Params } from '$lib/internal.svelte.js';
-	import type { FormAction, FormErrors, FormSanity, FormSubmit, FormValues } from '$lib/types.js';
+	import type { Params } from '#lib/internal.svelte.js';
+	import type { FormAction, FormErrors, FormSanity, FormSubmit, FormValues } from '#lib/types.js';
 
 	type Props = {
 		form: FormAction;

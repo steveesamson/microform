@@ -1,6 +1,6 @@
 <script lang="ts">
-	import uform from '$lib/index.js';
-	import type { FormSubmitData } from '$lib/types.js';
+	import uform from '#lib/index.js';
+	import type { FormSubmitData } from '#lib/types.js';
 	import Form from './form.svelte';
 
 	let { form, values, sanity, errors, submit, reset } = uform({

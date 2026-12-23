@@ -7,36 +7,37 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const mdsvexOptions = {
 	extensions: ['.md'],
 	highlight: {
-		highlighter: async (code, lang = 'text') => {
+		highlighter: async (code, lang) => {
 			const highlighter = await shiki.getHighlighter({ theme: 'poimandres' });
 			// const highlighter = await shiki.getHighlighter({ theme: 'one-dark-pro' })
-			const html = escapeSvelte(highlighter.codeToHtml(code, { lang }));
+			const html = escapeSvelte(highlighter.codeToHtml(code, { lang: lang ?? 'text' }));
 			return `{@html \`${html}\` }`;
 		}
 	}
 };
-/** @type {import('@sveltejs/kit').Config} */
+/**
+ * SvelteKit's config. SvelteKit 3 no longer reads svelte.config.js: vite.config.ts passes this to
+ * `sveltekit(...)`, and eslint.config.js reads it too.
+ * @type {import('@sveltejs/kit/vite').Config}
+ */
 const config = {
 	// Consult https://svelte.dev/docs/kit/integrations
 	// for more information about preprocessors
 	preprocess: [vitePreprocess(), mdsvex(mdsvexOptions)],
+	extensions: ['.svelte', '.md'],
 
-	kit: {
-		adapter: adapter({
-			// default options are shown
-			outDir: 'docs',
-			pages: 'docs',
-			assets: 'docs',
-			fallback: null,
-			precompress: false
-		}),
-		paths: {
-			// change below to your repo name
-			base: process.argv.includes('dev') ? '' : process.env.BASE_PATH
-		}
-	},
-
-	extensions: ['.svelte', '.md']
+	adapter: adapter({
+		// default options are shown
+		pages: 'docs',
+		assets: 'docs',
+		precompress: false
+	}),
+	paths: {
+		// change below to your repo name
+		base: process.argv.includes('dev')
+			? ''
+			: /** @type {'' | `/${string}` | undefined} */ (process.env.BASE_PATH)
+	}
 };
 
 export default config;
