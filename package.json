@@ -28,6 +28,10 @@
 			"svelte": "./dist/index.js"
 		}
 	},
+	"imports": {
+		"#lib": "./src/lib",
+		"#lib/*": "./src/lib/*"
+	},
 	"author": "Steve S. Samson <stevee.samson@gmail.com> (http://github.com/steveesamson)",
 	"homepage": "https://steveesamson.github.io/microform",
 	"files": [

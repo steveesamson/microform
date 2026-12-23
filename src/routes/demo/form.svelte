@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Params } from '$lib/internal.svelte.js';
+	import type { Params } from '#lib/internal.svelte.js';
 	import type {
 		FormAction,
 		FormErrors,
@@ -7,7 +7,7 @@
 		FormSubmit,
 		FormSubmitter,
 		FormValues
-	} from '$lib/types.js';
+	} from '#lib/types.js';
 
 	type Props = {
 		form: FormAction;
@@ -19,15 +19,8 @@
 		save: FormSubmit;
 	};
 
-	let {
-		form,
-		values = $bindable(),
-		errors = $bindable(),
-		sanity,
-		reset,
-		submit,
-		save
-	}: Props = $props();
+	// values and errors are the $state proxies uform() returns: read them, never reassign them.
+	let { form, values, errors, sanity, reset, submit, save }: Props = $props();
 
 	const items: Params[] = [
 		{ label: 'Coffee', value: 'coffee' },

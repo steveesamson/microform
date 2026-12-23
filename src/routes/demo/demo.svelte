@@ -1,9 +1,9 @@
 <script lang="ts">
-	import uform from '$lib/index.js';
-	import type { FormSubmitData } from '$lib/types.js';
+	import uform from '#lib/index.js';
+	import type { FormSubmitData } from '#lib/types.js';
 	import Form from './form.svelte';
 
-	let { form, values, sanity, errors, submit, reset } = uform({
+	const { form, values, sanity, errors, submit, reset } = uform({
 		data: {
 			email: 'vee.sam@gmail.com',
 			dob: '2023-02-06',
@@ -32,4 +32,4 @@
 	};
 </script>
 
-<Form bind:values bind:errors {...{ form, sanity, reset, submit, save }} />
+<Form {...{ form, values, errors, sanity, reset, submit, save }} />
