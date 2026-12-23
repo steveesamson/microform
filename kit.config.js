@@ -43,12 +43,9 @@ const config = {
 		base: /** @type {'' | `/${string}`} */ (
 			process.argv.includes('dev') ? '' : (process.env.BASE_PATH ?? '')
 		)
-	},
-	// SvelteKit 3 dropped the built-in $lib; the alias keeps it. svelte-package turns it into
-	// relative paths in dist/. (alias is deprecated, so svelte-kit sync warns about it.)
-	alias: {
-		$lib: 'src/lib'
 	}
+	// SvelteKit 3 dropped the built-in $lib: the demo imports the library through #lib, the
+	// subpath import in package.json's "imports". src/lib itself uses relative imports only.
 };
 
 export default config;

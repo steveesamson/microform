@@ -48,12 +48,12 @@
 			{
 				"export": "default",
 				"check": "value",
-				"reason": "`use:submit` is removed (Svelte is moving from actions to attachments): `submit(handler)` now returns an attachment, for `{@attach submit(handler)}` on a form or a button. Forms that still use `use:submit` must switch to `{@attach submit(handler)}`, or to `onsubmit={onsubmit(handler)}`, which is unchanged. Decided by the maintainer; accepted for 2.3.0."
+				"reason": "`use:submit` is removed (Svelte is moving from actions to attachments): `submit(handler)` now returns an attachment, for `{@attach submit(handler)}` on a form or a button. Forms that still use `use:submit` must switch to `{@attach submit(handler)}`. `onsubmit` is removed as well (see MicroFormReturn). Decided by the maintainer; accepted for 2.3.0."
 			},
 			{
 				"export": "MicroFormReturn",
 				"check": "output",
-				"reason": "Follows from the `use:submit` removal: this type's `submit` is now `(handler) => attachment`. Accepted for 2.3.0."
+				"reason": "Follows from the `use:submit` removal: this type's `submit` is now `(handler) => attachment`. It also no longer has `onsubmit`, which the `submit` attachment replaces: `<form onsubmit={onsubmit(handler)}>` becomes `<form {@attach submit(handler)}>`, and a button's `onclick={onsubmit(handler)}` becomes `<button type=\"button\" {@attach submit(handler)}>`. Decided by the maintainer; accepted for 2.3.0."
 			},
 			{
 				"export": "Microform",
@@ -142,6 +142,90 @@
 			{
 				"name": "labels use the label option when given",
 				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit passes only { data } for a form without media",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit does not call the handler while the form is invalid",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit hands over a plain snapshot, not the live values",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "files.remove drops the item and its file, and frees the preview URL",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit with media sends each media item once and each pending file once, in list order",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit with media keys each pending item by its url in data.media",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit with media leaves files out when nothing is pending",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submit with media leaves out media items without a url",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submitted files map each pending item's url to the item with its file",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submitted files follow the list order, not the order files were added",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submitted files leave out removed files",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "submitted files clean up with their clear(), as files.clear() does",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "files.clear frees every pending preview URL and forgets the files",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "reset clears the media list and the pending files",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "docs upload example swaps each pending item's blob: URL for the uploaded one, then cleans up",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads lists an uploaded item taken out, and sends files for a removal alone",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads leaves out links and files never uploaded",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads sends removed uploads alongside pending files",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads restores an uploaded item added back by url, flag included",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads leaves out a removed url that is back in the list by other means",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "removed uploads forgets removed uploads on clear and on reset",
+				"reason": "The 2.2.0 test submits through `form.onsubmit(handler)`, which is removed. The same checks pass through the `submit` attachment in the current tests. Accepted for 2.3.0."
 			}
 		]
 	}

@@ -1,10 +1,10 @@
-// Fails the package build if dist/ still imports through an alias such as $lib. svelte-package
+// Fails the package build if dist/ still imports through an alias such as $lib or #lib. svelte-package
 // rewrites aliases to relative paths, but its matcher skips some import forms (a default import
 // whose name starts with "_" or "$", for one), and apps that install the package can't resolve them.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const ALIAS_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])\$lib[/'"]/;
+const ALIAS_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])[$#]lib[/'"]/;
 
 const files = await readdir('dist', { recursive: true });
 const bad = [];
@@ -18,6 +18,6 @@ for (const file of files) {
 	});
 }
 if (bad.length) {
-	console.error(`$lib imports left in dist/ (apps can't resolve them):\n${bad.join('\n')}`);
+	console.error(`$lib/#lib imports left in dist/ (apps can't resolve them):\n${bad.join('\n')}`);
 	process.exit(1);
 }

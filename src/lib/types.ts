@@ -93,10 +93,7 @@ export type ActionOptions = {
  * radio, file…), a select, a textarea, or a contenteditable div.
  */
 export type FieldElement =
-	| HTMLInputElement
-	| HTMLSelectElement
-	| HTMLTextAreaElement
-	| HTMLDivElement;
+	HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLDivElement;
 
 /** What `form(options)` returns: an attachment, for `{@attach form(options)}`. */
 export type FieldAttachment = (node: FieldElement) => () => void;
@@ -201,11 +198,6 @@ export type MicroFormReturn = {
 	 * button, `<button type="button" {@attach submit(handler)}>`. Needs Svelte 5.29+.
 	 */
 	submit: FormSubmitter;
-	/**
-	 * Takes your submit handler and returns an event listener, for wiring it yourself:
-	 * `<form onsubmit={onsubmit(handler)}>`, or `onclick` on a button.
-	 */
-	onsubmit: (handler: FormSubmit) => (e: Event) => void;
 	/**
 	 * Puts the form back to its starting `data`: clears the errors, empties the file inputs and
 	 * frees their `blob:` previews. Given `data`, it first makes that the new starting data, so it
