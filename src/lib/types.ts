@@ -93,10 +93,7 @@ export type ActionOptions = {
  * radio, file…), a select, a textarea, or a contenteditable div.
  */
 export type FieldElement =
-	| HTMLInputElement
-	| HTMLSelectElement
-	| HTMLTextAreaElement
-	| HTMLDivElement;
+	HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLDivElement;
 
 /** What `form(options)` returns: an attachment, for `{@attach form(options)}`. */
 export type FieldAttachment = (node: FieldElement) => () => void;
