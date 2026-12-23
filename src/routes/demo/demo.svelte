@@ -32,4 +32,4 @@
 	};
 </script>
 
-<Form bind:values bind:errors {...{ form, sanity, submit, reset, onsubmit: save }} />
+<Form bind:values bind:errors {...{ form, sanity, reset, submit, save }} />

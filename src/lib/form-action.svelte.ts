@@ -1,4 +1,5 @@
-import { onMount, untrack } from 'svelte';
+import { DEV } from 'esm-env';
+import { untrack } from 'svelte';
 import { useValidator } from './form-validators.js';
 import {
 	debounce,
@@ -16,6 +17,8 @@ import type {
 	FormOptions,
 	InputType,
 	FormAction,
+	FieldAttachment,
+	FieldElement,
 	ValidateArgs,
 	ValidatorKey,
 	FormValues,
@@ -23,6 +26,20 @@ import type {
 } from './types.js';
 
 import type { Params } from './internal.svelte.js';
+
+// Buttons look like inputs but hold no value to edit.
+const BUTTON_TYPES = ['submit', 'button', 'reset', 'image'];
+
+/** Why `form` can do nothing with this element, or '' when it can. */
+const unsupported = (node: HTMLElement): string => {
+	if (node instanceof HTMLInputElement && BUTTON_TYPES.includes(node.type.toLowerCase()))
+		return `an <input type="${node.type}"> has no value to edit`;
+	if (isField(node)) return '';
+	const editable = node.getAttribute('contenteditable');
+	if (node.isContentEditable || (editable !== null && editable.toLowerCase() !== 'false'))
+		return '';
+	return `a <${node.localName}> is not a field: use it on an input, select, textarea or contenteditable element`;
+};
 
 const checkFormFitness = (
 	values: FormValues,
@@ -102,7 +119,7 @@ export const formAction = (
 		}
 	}, options.fieldWaitTimeInMilliSecond!);
 
-	return (node: HTMLElement, eventProps?: ActionOptions) => {
+	const setup = (node: HTMLElement, eventProps?: ActionOptions): (() => void) => {
 		start();
 		const nodeName = isField(node) ? node.name : '';
 		const { name: dsname = nodeName } = node.dataset || {};
@@ -171,15 +188,47 @@ export const formAction = (
 			values[name] = onFiles ? onFiles(name, chosen, node) : fileNames(node);
 		};
 
-		onMount(() => {
-			// pickFiles goes first, so a field validated on change sees the new files.
-			node.addEventListener('change', pickFiles);
-			node.addEventListener(validateEvent!, updateNode);
-			return () => {
-				node.removeEventListener(validateEvent!, updateNode);
-				node.removeEventListener('change', pickFiles);
-				unregister(name, node);
-			};
-		});
+		// pickFiles goes first, so a field validated on change sees the new files.
+		node.addEventListener('change', pickFiles);
+		node.addEventListener(validateEvent!, updateNode);
+		return () => {
+			node.removeEventListener(validateEvent!, updateNode);
+			node.removeEventListener('change', pickFiles);
+			unregister(name, node);
+		};
+	};
+
+	// Sets up a field. Untracked: an attachment re-runs when state read inside it changes, and this
+	// reads `values`, so without it every keystroke would tear the field down and set it up again.
+	const attach = (node: FieldElement, eventProps?: ActionOptions): (() => void) => {
+		if (DEV) {
+			const reason = unsupported(node);
+			if (reason) console.warn(`microform: form() can do nothing here, as ${reason}.`, node);
+		}
+		const detach = untrack(() => setup(node, eventProps));
+		return () => untrack(detach);
+	};
+
+	// `{@attach form({...})}` re-runs when the attachment it gets is a new function. Handing back the
+	// same function for the same options keeps a field from being set up again when the expression
+	// is re-evaluated (e.g. options built from state) but the options come out the same.
+	// A plain Map on purpose: a cache, not reactive state.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const attachments = new Map<string, FieldAttachment>();
+	const optionsKey = (eventProps?: ActionOptions): string | undefined => {
+		if (!eventProps) return '';
+		// An element in the options can't be part of a key: don't cache those.
+		if (eventProps.node) return undefined;
+		const { name, label, validateEvent, html, validations } = eventProps;
+		return JSON.stringify([name, label, validateEvent, html, validations]);
+	};
+
+	return (eventProps?: ActionOptions): FieldAttachment => {
+		const key = optionsKey(eventProps);
+		const cached = key === undefined ? undefined : attachments.get(key);
+		if (cached) return cached;
+		const attachment: FieldAttachment = (node) => attach(node, eventProps);
+		if (key !== undefined) attachments.set(key, attachment);
+		return attachment;
 	};
 };

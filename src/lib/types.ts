@@ -88,7 +88,27 @@ export type ActionOptions = {
 	html?: boolean;
 };
 
-export type FormAction = (node: HTMLElement, eventProps?: ActionOptions) => void;
+/**
+ * An element `form` can register: an input (text, password, tel, email, number, date, checkbox,
+ * radio, file…), a select, a textarea, or a contenteditable div.
+ */
+export type FieldElement =
+	| HTMLInputElement
+	| HTMLSelectElement
+	| HTMLTextAreaElement
+	| HTMLDivElement;
+
+/** What `form(options)` returns: an attachment, for `{@attach form(options)}`. */
+export type FieldAttachment = (node: FieldElement) => () => void;
+
+/**
+ * Registers a field with the form: `{@attach form({ validations: ['required'] })}`, or
+ * `{@attach form()}` without options. Needs Svelte 5.29+.
+ *
+ * The same options give back the same attachment, so the field is not set up again when the
+ * options are re-evaluated but come out the same.
+ */
+export type FormAction = (eventProps?: ActionOptions) => FieldAttachment;
 
 export type FormSubmitEvent = SubmitEvent & {
 	currentTarget: EventTarget & HTMLFormElement;
@@ -119,6 +139,19 @@ export type FormSubmitData = {
 	files?: SubmittedFiles;
 };
 export type FormSubmit = (submitted: FormSubmitData) => void | Promise<void>;
+
+/** What `submit` goes on: a form submits on `submit`, a button on `click`. */
+export type SubmitTarget = HTMLFormElement | HTMLButtonElement;
+/** What `submit(handler)` returns: an attachment, for `{@attach submit(handler)}`. */
+export type SubmitAttachment = (node: SubmitTarget) => () => void;
+/**
+ * Submits the form to your handler, when it is valid. It stops the page from reloading.
+ *
+ * - `<form {@attach submit(save)}>`: on the form's submit, e.g. from a `type="submit"` button or
+ *   Enter in a field.
+ * - `<button type="button" {@attach submit(save)}>`: on the button's click.
+ */
+export type FormSubmitter = (handler: FormSubmit) => SubmitAttachment;
 
 export type FormOptions = {
 	validateEvent?: ValidateEvent;
@@ -161,8 +194,17 @@ export type MicroFormReturn = {
 	values: FormValues;
 	errors: FormErrors;
 	sanity: FormSanity;
-	form: (node: HTMLElement, eventProps?: ActionOptions) => void;
-	submit: (formNode: HTMLFormElement, handler: FormSubmit) => void;
+	/** Registers a field: `{@attach form({ ... })}`. */
+	form: FormAction;
+	/**
+	 * Submits to your handler, when the form is valid: `<form {@attach submit(handler)}>`, or on a
+	 * button, `<button type="button" {@attach submit(handler)}>`. Needs Svelte 5.29+.
+	 */
+	submit: FormSubmitter;
+	/**
+	 * Takes your submit handler and returns an event listener, for wiring it yourself:
+	 * `<form onsubmit={onsubmit(handler)}>`, or `onclick` on a button.
+	 */
 	onsubmit: (handler: FormSubmit) => (e: Event) => void;
 	/**
 	 * Puts the form back to its starting `data`: clears the errors, empties the file inputs and

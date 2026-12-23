@@ -88,5 +88,8 @@
 		"sveltekit",
 		"svelte-kit",
 		"sveltekit-microform"
-	]
+	],
+	"dependencies": {
+		"esm-env": "^1.2.2"
+	}
 }
