@@ -1,6 +1,6 @@
 {
 	"name": "@steveesamson/microform",
-	"version": "2.2.0",
+	"version": "2.3.0",
 	"scripts": {
 		"dev": "vite dev",
 		"postbuild": "touch ./docs/.nojekyll",
