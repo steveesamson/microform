@@ -1,18 +1,19 @@
 name: CI
 
-# Checks every push to main, and every pull request except one that changes only docs/ and
-# package.json, as the release pull request does. Nothing here publishes:
+# Checks every push to main, and every pull request except one that changes only docs/,
+# src/doc-versions/ and package.json, as the release pull request does. Nothing here publishes:
 # releases go through prepare-release.yml and publish.yml (see RELEASING.md).
 on:
   push:
     branches: [main]
   pull_request:
-    # Skips the "Release vX.Y.Z" pull request, which changes only the version and the rebuilt docs
-    # site. github-actions[bot] opens it, so GitHub holds its CI run for approval, and that stalls
+    # Skips the "Release vX.Y.Z" pull request, which changes only the version, the new version's
+    # docs folder and the rebuilt docs site. github-actions[bot] opens it, so GitHub holds its CI run for approval, and that stalls
     # the release. prepare-release.yml has already run check, lint and test on that content, and
     # publish.yml runs them again before it publishes.
     paths-ignore:
       - 'docs/**'
+      - 'src/doc-versions/**'
       - 'package.json'
 
 concurrency:
