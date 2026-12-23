@@ -27,5 +27,122 @@
 				"reason": "Follows from the SubmittedFiles.removed addition: this type holds a SubmittedFiles. Accepted for 2.2.0."
 			}
 		]
+	},
+	"2.2.0": {
+		"api": [
+			{
+				"export": "FormAction",
+				"check": "input",
+				"reason": "`use:form` is removed (Svelte is moving from actions to attachments): `form` is now `form(options) => attachment`, for `{@attach form({...})}` on an input, select, textarea or contenteditable div. Fields that still use `use:form` must switch to `{@attach form({...})}` with the same options. Decided by the maintainer; accepted for 2.3.0."
+			},
+			{
+				"export": "MicroFormReturn",
+				"check": "input",
+				"reason": "Follows from the FormAction change: this type holds a FormAction. Accepted for 2.3.0."
+			},
+			{
+				"export": "Microform",
+				"check": "input",
+				"reason": "Follows from the FormAction change: this type returns a MicroFormReturn. Accepted for 2.3.0."
+			},
+			{
+				"export": "default",
+				"check": "value",
+				"reason": "`use:submit` is removed (Svelte is moving from actions to attachments): `submit(handler)` now returns an attachment, for `{@attach submit(handler)}` on a form or a button. Forms that still use `use:submit` must switch to `{@attach submit(handler)}`, or to `onsubmit={onsubmit(handler)}`, which is unchanged. Decided by the maintainer; accepted for 2.3.0."
+			},
+			{
+				"export": "MicroFormReturn",
+				"check": "output",
+				"reason": "Follows from the `use:submit` removal: this type's `submit` is now `(handler) => attachment`. Accepted for 2.3.0."
+			},
+			{
+				"export": "Microform",
+				"check": "output",
+				"reason": "Follows from the `use:submit` removal: this type returns a MicroFormReturn. Accepted for 2.3.0."
+			},
+			{
+				"export": "FormAction",
+				"check": "output",
+				"reason": "`use:form` is removed (Svelte is moving from actions to attachments): `form` is now `form(options) => attachment`, for `{@attach form({...})}` on an input, select, textarea or contenteditable div. Fields that still use `use:form` must switch to `{@attach form({...})}` with the same options. Decided by the maintainer; accepted for 2.3.0."
+			}
+		],
+		"tests": [
+			{
+				"name": "reset with new data writes it into the mounted fields and re-checks validity",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "form validity becomes valid once every required field is filled, then submits",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "fields that leave the page drop their rules and errors, so a hidden field cannot block submit",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs put picked files in the media list and the submitted files",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs add each pick to a multiple input's files",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs replace what a single input picked before",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs are let go by files.clear, which leaves the field as it is",
+				"reason": "The 2.2.0 test fixture submits with `use:submit`, which is removed, so its handler is never called. The same checks pass with `{@attach submit(handler)}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "reset with new data goes back to the loaded data on a later reset",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "form validity records a required error on blur",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "fields that leave the page keep their value in values",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "fields that leave the page count again when they come back empty",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "radio groups keep the group rule while any of its inputs is on the page",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs keep a multiple input's files when the dialog is cancelled",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs drop a single input's file when it is cleared, and require one again",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs update the field when one of its files is removed from the list",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs keep applying the file size rule",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "file inputs are emptied by reset",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "labels are made from the name option when the element has no name",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			},
+			{
+				"name": "labels use the label option when given",
+				"reason": "The 2.2.0 test fixture registers its fields with `use:form`, which is removed, so they are never set up. The same checks pass with `{@attach form({...})}` in the current tests. Accepted for 2.3.0."
+			}
+		]
 	}
 }

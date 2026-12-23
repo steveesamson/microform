@@ -7,6 +7,7 @@ import type {
 	MicroFormReturn,
 	PendingUploads,
 	PreviewableMedia,
+	SubmitAttachment,
 	ValidatorMap,
 	ValidatorType
 } from './types.js';
@@ -92,14 +93,22 @@ const microform: Microform = (props?: MicroFormProps): MicroFormReturn => {
 		};
 	};
 
-	const submit = (formNode: HTMLFormElement, handler: FormSubmit) => {
-		$effect(() => {
-			const localHandler = (e: SubmitEvent) => {
-				handleSubmit(e, handler);
+	// The same handler gets back the same attachment, so `{@attach submit(save)}` is not
+	// re-attached when its expression is re-evaluated.
+	const submitters = new WeakMap<FormSubmit, SubmitAttachment>();
+	const submit = (handler: FormSubmit): SubmitAttachment => {
+		let attachment = submitters.get(handler);
+		if (!attachment) {
+			attachment = (node) => {
+				// A form submits on `submit`; a button on `click`.
+				const event = node.tagName === 'FORM' ? 'submit' : 'click';
+				const listener = (e: Event) => handleSubmit(e, handler);
+				node.addEventListener(event, listener);
+				return () => node.removeEventListener(event, listener);
 			};
-			formNode.addEventListener('submit', localHandler);
-			return () => formNode.removeEventListener('submit', localHandler);
-		});
+			submitters.set(handler, attachment);
+		}
+		return attachment;
 	};
 
 	// values.media is the only record of the form's media; the registry just holds the File objects.

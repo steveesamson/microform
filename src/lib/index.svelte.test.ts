@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import microform from './index.svelte.js';
-import type { FormSubmitData, MicroFormReturn, PreviewableMedia } from './types.js';
+import type { FieldElement, FormSubmitData, MicroFormReturn, PreviewableMedia } from './types.js';
 import type { Params } from './internal.svelte.js';
 
 // microform() sets up effects, so it has to run inside an effect root.
@@ -433,5 +433,58 @@ describe('removed uploads', () => {
 		other.files.remove(media(other)[0]);
 		other.reset();
 		expect(submitValid(other).files).toBeUndefined();
+	});
+});
+
+describe('form', () => {
+	it('gives the same attachment for the same options, so a field is not set up again', () => {
+		const { form } = create();
+		expect(form({ validations: ['required'] })).toBe(form({ validations: ['required'] }));
+		expect(form({ validations: ['required'] })).not.toBe(form({ validations: ['email'] }));
+		expect(form()).toBe(form());
+	});
+
+	const attachTo = (html: string) => {
+		const { form } = create();
+		const host = document.createElement('div');
+		host.innerHTML = html;
+		const node = host.firstElementChild as FieldElement;
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		form()(node)();
+		const warned = warn.mock.calls.map(([message]) => String(message));
+		warn.mockRestore();
+		return warned;
+	};
+
+	it.each([
+		'<input name="a">',
+		'<input type="password" name="a">',
+		'<input type="checkbox" name="a">',
+		'<select name="a"></select>',
+		'<textarea name="a"></textarea>',
+		'<div contenteditable="true" data-name="a"></div>',
+		'<div contenteditable data-name="a"></div>'
+	])('does not warn about a field: %s', (html) => {
+		expect(attachTo(html)).toEqual([]);
+	});
+
+	it.each([
+		['<div data-name="a"></div>', 'a <div> is not a field'],
+		['<div contenteditable="false" data-name="a"></div>', 'a <div> is not a field'],
+		['<input type="submit" name="a">', 'an <input type="submit"> has no value to edit'],
+		['<input type="button" name="a">', 'an <input type="button"> has no value to edit']
+	])('warns in development when it can do nothing: %s', (html, reason) => {
+		const warned = attachTo(html);
+		expect(warned).toHaveLength(1);
+		expect(warned[0]).toContain(reason);
+	});
+});
+
+describe('submit', () => {
+	it('gives the same attachment for the same handler, so it is not attached again', () => {
+		const { submit } = create();
+		const save = () => {};
+		expect(submit(save)).toBe(submit(save));
+		expect(submit(save)).not.toBe(submit(() => {}));
 	});
 });

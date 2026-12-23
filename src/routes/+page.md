@@ -25,6 +25,27 @@ or
 yarn add @steveesamson/microform
 ```
 
+## Attachments instead of actions
+
+Svelte 5.29 added [attachments](https://svelte.dev/docs/svelte/@attach) as the successor to actions, so fields now register with `{@attach form({ ... })}` and forms submit with `{@attach submit(handler)}`:
+
+```html
+<!-- before -->
+<form use:submit={onSubmit}>
+	<input name="email" use:form={{ validations: ['required', 'email'] }} />
+</form>
+
+<!-- now -->
+<form {@attach submit(onSubmit)}>
+	<input name="email" {@attach form({ validations: ['required', 'email'] })} />
+</form>
+```
+
+- **`use:submit` is gone.** Put `{@attach submit(handler)}` on the form, or on a `type="button"` button to submit on its click. To wire the listener yourself, `onsubmit={onsubmit(handler)}` still works, on any Svelte 5.
+- **`use:form` is gone.** Use `{@attach form({ ... })}`, with the same options, or `{@attach form()}` without any. It goes on an input, a select, a textarea or a contenteditable `div`; elsewhere, `svelte-check` reports a type error, and in development microform warns in the console.
+
+`{@attach ...}` needs Svelte 5.29 or later.
+
 ## Upgrading from 1.x
 
 2.0.0 changes what a submit handler receives:
@@ -83,8 +104,7 @@ On the instantiation of `microform`, we have access to:
 
 - `values`, a `FormValues`, which represents form data.
 - `errors`, a `FormErrors`, which represents form errors.
-- `form`, which is a `svelte action` that actually does the `microform` magic.
-- `submit`, which is another `svelte action` to handle form submission.
+- `form`, which registers a field with the form and does the `microform` magic: `{@attach form({ ... })}` (see “Field options” below).
 - `sanity`, a `FormSanity`, whose `ok` property is `true` when every registered field passes its validations.
 - `reset`, a function that puts the form back to its starting `data`: it clears the errors, empties the file inputs and frees their `blob:` previews. Given new data, `reset(data)` first makes that the starting data, so it loads values that arrive after the form is made, such as a record fetched for an edit form. Later resets return to it.
 
@@ -96,20 +116,21 @@ On the instantiation of `microform`, we have access to:
 
   An event is ignored, so `onclick={reset}` still just resets.
 
-- `onsubmit`, which takes your handler and returns an event listener, for submitting from a button instead of the `submit` action.
+- `submit`, which submits the form to your handler: `{@attach submit(handler)}`. On a `<form>` it listens for the form's submit; on a `<button>`, for its click. It stops the page from reloading and calls your handler only when the form is valid.
+- `onsubmit`, which takes your submit handler and returns an event listener, for wiring it yourself: `<form onsubmit={onsubmit(handler)}>`, or `onclick` on a button.
 - `files`, with `add`, `remove` and `clear`, to manage the form's media list (see “File attachments and media” below).
 
 ### In the view Html
 
 ```html
-    <form use:submit={onSubmit}>
+    <form {@attach submit(onSubmit)}>
         <label for="fullname">
 			Name:
 			<input
 			type="text"
 			name="fullname"
 			id="fullname"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.fullname}
 				<small>{errors.fullname}</small>
@@ -121,7 +142,7 @@ On the instantiation of `microform`, we have access to:
 			type="date"
 			name="dob"
 			id="dob"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.dob}
 				<small>{errors.dob}</small>
@@ -133,7 +154,7 @@ On the instantiation of `microform`, we have access to:
 				type="time"
 				name="supper_time"
 				id="supper_time"
-				use:form={{ validations: ['required'] }}
+				{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.supper_time}
 				<small>{errors.supper_time}</small>
@@ -145,7 +166,7 @@ On the instantiation of `microform`, we have access to:
 				type="password"
 				name="password"
 				id="password"
-				use:form={{ validations: ['required'] }}
+				{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.password}
 				<small>{errors.password}</small>
@@ -156,7 +177,7 @@ On the instantiation of `microform`, we have access to:
 			<select
 				name="gender"
 				id="gender"
-				use:form={{ validateEvent: 'change', validations: ['required'] }}
+				{@attach form({ validateEvent: 'change', validations: ['required'] })}
 			>
 				<option value="">Select gender</option>
 				<option value="M">Male</option>
@@ -172,7 +193,7 @@ On the instantiation of `microform`, we have access to:
 				type="text"
 				name="email"
 				id="email"
-				use:form={{ validations: ['required', 'email'] }}
+				{@attach form({ validations: ['required', 'email'] })}
 			/>
 			{#if errors.email}
 				<small>{errors.email}</small>
@@ -184,10 +205,10 @@ On the instantiation of `microform`, we have access to:
 				type="file"
 				name="resume"
 				id="resume"
-				use:form={{
+				{@attach form({
 					validateEvent:'change',
 					validations: ['required', 'file-size-mb:3']
-				}}
+				})}
 			/>
 			{#if errors.resume}
 				<small>{errors.resume}</small>
@@ -198,7 +219,7 @@ On the instantiation of `microform`, we have access to:
 			<textarea
 			name="comment"
 			id="comment"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			></textarea>
 			{#if errors.comment}
 				<small>{errors.comment}</small>
@@ -212,7 +233,7 @@ On the instantiation of `microform`, we have access to:
 						type="radio"
 						name="beverage"
 						value={item.value}
-						use:form={{ validateEvent: 'input', validations: ['required'] }}
+						{@attach form({ validateEvent: 'input', validations: ['required'] })}
 						bind:group={values.beverage}
 					/>
 					{item.label}
@@ -230,7 +251,7 @@ On the instantiation of `microform`, we have access to:
 						type="checkbox"
 						name="favfoods"
 						value={item.value}
-						use:form={{ validateEvent: 'change', validations: ['required'] }}
+						{@attach form({ validateEvent: 'change', validations: ['required'] })}
 						bind:group={values['favfoods']}
 					/>
 					{item.label}
@@ -244,12 +265,12 @@ On the instantiation of `microform`, we have access to:
 			Story:
 			<div
 				contenteditable="true"
-				use:form={{
+				{@attach form({
 				 	validateEvent: 'input',
 					validations: ['required'],
 					name: 'story',
 					html: true
-				}}
+				})}
 			></div>
 			{#if errors.story}
 				<small>{errors.story}</small>
@@ -264,7 +285,7 @@ On the instantiation of `microform`, we have access to:
     </form>
 ```
 
-While the above example uses the `submit` action of `microform`, form could also be submitted by using the `onsubmit` function of `microform`. See the following:
+`submit` also goes on a button, for a form submitted from a button instead. It then submits on the button's click:
 
 ```html
 <form>
@@ -274,9 +295,9 @@ While the above example uses the `submit` action of `microform`, form could also
             type="text"
             name="password"
             id="password"
-            use:form={{
+            {@attach form({
 				validations: ['required']
-            }}
+            })}
         />
 		{#if errors.password}
 		<small>{errors.password}</small>
@@ -288,26 +309,28 @@ While the above example uses the `submit` action of `microform`, form could also
 			type="text"
 			name="confirm_password"
 			id="confirm_password"
-			use:form={{
+			{@attach form({
 				validations: ['required','match:password'],
-            }}
+            })}
 		/>
 		{#if errors.confirm_password}
 		<small>{errors.confirm_password}</small>
 		{/if}
 	</label>
 
-	<button type="button" disabled={!sanity.ok} onclick={onsubmit(onSubmit)}>Submit form</button>
+	<button type="button" disabled={!sanity.ok} {@attach submit(onSubmit)}>Submit form</button>
 </form>
 ```
 
 ## microform Features
 
-`microform` performs its magic by relying the `form` action. The `form` action can optionally accept the following:
+### Field options
+
+`microform` performs its magic through `form`. It can optionally take the following options:
 
 ```ts
 <input
-	use:form={{
+	{@attach form({
 		// an optional list of validations
 		// default is [] - no validations
 		validations: ['email', 'len:20'],
@@ -330,7 +353,7 @@ While the above example uses the `submit` action of `microform`, form could also
 		// default is made from the field's name,
 		// e.g. 'Email Account' for email_account
 		label: 'Email'
-	}}
+	})}
 />
 ```
 
@@ -340,18 +363,20 @@ You need not bind the `values` to your fields except when there is a definite ne
 <input ... value="{values.email_account}" />
 ```
 
+A field is set up once. `form({ ... })` gives back the same attachment for the same options, so the field is not set up again when the options are re-evaluated but come out the same. It is set up again only when its options actually change, e.g. `validations: strict ? ['required', 'email'] : ['email']` when `strict` changes; its value is kept.
+
 ### 1. Validations
 
-`validations` is an array of validations to check field values against for correctness, given through the `validations` option of the `form` action. `required` is always checked first, and checking stops at the first failing validation, whose message goes into `errors`. For instance, the following:
+`validations` is an array of validations to check field values against for correctness, given through the `validations` option of `form`. `required` is always checked first, and checking stops at the first failing validation, whose message goes into `errors`. For instance, the following:
 
 ```html
 <input
     type='text'
     name='email_account'
     id='email_account'
-    use:form={{
+    {@attach form({
         validations:[ 'required', 'email' ]
-    }}
+    })}
 />
 ```
 
@@ -363,10 +388,10 @@ Validation event is to configure the event that should trigger validations. It c
 <select
     name='gender'
     id='gender'
-    use:form={{
+    {@attach form({
         validations:['required'],
         validateEvent:'change'
-    }}>
+    })}>
         <option value=''>Gender please</option>
         <option value='F'>Female</option>
         <option value='M'>Male</option>
@@ -378,17 +403,17 @@ Validation event is to configure the event that should trigger validations. It c
 `microform` supports `contenteditable` out-of-box:
 
 ```html
-<form use:submit={onSubmit}>
+<form {@attach submit(onSubmit)}>
     <label for="story">
 	Story:
         <div
             contenteditable="true"
-            use:form={{
+            {@attach form({
                 validateEvent: 'input',
                 validations: ['required'],
                 name: 'story',
                 html: true
-            }}
+            })}
         ></div>
         {#if errors.story}
             <small>{errors.story}</small>
@@ -402,7 +427,7 @@ Validation event is to configure the event that should trigger validations. It c
 A file input registered with `form` attaches the files you pick. There is nothing else to wire up:
 
 ```html
-<input type="file" name="resume" multiple use:form={{ validateEvent: 'change', validations: ['required', 'file-size-mb:3'] }} />
+<input type="file" name="resume" multiple {@attach form({ validateEvent: 'change', validations: ['required', 'file-size-mb:3'] })} />
 ```
 
 When files are picked:
@@ -481,9 +506,9 @@ Finally, the validations can be combined to form a complex graph of validations 
 	type="text"
 	name="email_account"
 	id="email_account"
-    use:form={{
+    {@attach form({
         validations:['required','email']
-    }}
+    })}
 />
 ```
 
@@ -594,8 +619,8 @@ The validation will be used on the view as below:
 	type="text"
 	name="comment"
 	id="comment"
-    use:form={{
+    {@attach form({
         validations:['required','len:30']
-    }}
+    })}
 />
 ```

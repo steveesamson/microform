@@ -13,6 +13,7 @@ const setup = async (
 		withFile?: boolean;
 		fileMultiple?: boolean;
 		withNamed?: boolean;
+		submitOn?: 'form' | 'button';
 	} = {}
 ) => {
 	let instance!: MicroFormReturn;
@@ -304,5 +305,56 @@ describe('labels', () => {
 		const { instance } = await setup({ withNamed: true });
 		await fill('labelled', '');
 		expect(instance.errors.nick).toBe('Your nickname is mandatory.');
+	});
+});
+
+describe('attachments', () => {
+	it('are not set up again when their values change', async () => {
+		const { instance } = await setup();
+		const b = screen.getByLabelText('b') as HTMLInputElement;
+		const listen = vi.spyOn(b, 'addEventListener');
+		await fill('b', 'x');
+		await fill('b', 'y');
+		await fill('a', 'z');
+		expect(listen).not.toHaveBeenCalled();
+		expect(instance.values).toMatchObject({ a: 'z', b: 'y' });
+	});
+});
+
+describe('submit', () => {
+	it('on a form, submits on its submit event once the form is valid', async () => {
+		const { onsave } = await setup();
+		await submit();
+		expect(onsave).not.toHaveBeenCalled();
+		await fill('a', 'x');
+		await fill('b', 'y');
+		await pick('r1');
+		const event = new Event('submit', { cancelable: true });
+		screen.getByRole('form').dispatchEvent(event);
+		await settle();
+		expect(event.defaultPrevented).toBe(true);
+		expect(onsave).toHaveBeenCalledExactlyOnceWith({ data: { a: 'x', b: 'y', r: '1' } });
+	});
+
+	it('on a button, submits on its click once the form is valid', async () => {
+		const { onsave } = await setup({ submitOn: 'button' });
+		const save = screen.getByRole('button', { name: 'Save' });
+		await fireEvent.click(save);
+		expect(onsave).not.toHaveBeenCalled();
+		await fill('a', 'x');
+		await fill('b', 'y');
+		await pick('r1');
+		await fireEvent.click(save);
+		await settle();
+		expect(onsave).toHaveBeenCalledExactlyOnceWith({ data: { a: 'x', b: 'y', r: '1' } });
+	});
+
+	it("on a button, doesn't listen to the form's submit event", async () => {
+		const { onsave } = await setup({ submitOn: 'button' });
+		await fill('a', 'x');
+		await fill('b', 'y');
+		await pick('r1');
+		await submit();
+		expect(onsave).not.toHaveBeenCalled();
 	});
 });

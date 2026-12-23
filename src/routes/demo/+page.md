@@ -68,7 +68,7 @@
 ### html
 
 ```html
-<form id="test-form" use:submit={save}>
+<form id="test-form" {@attach submit(save)}>
 <h1>Microform demo</h1>
 
 	<div>
@@ -78,7 +78,7 @@
 			type="text"
 			name="fullname"
 			id="fullname"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.fullname}
 				<small>{errors.fullname}</small>
@@ -90,7 +90,7 @@
 			type="date"
 			name="dob"
 			id="dob"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.dob}
 				<small>{errors.dob}</small>
@@ -102,7 +102,7 @@
 				type="time"
 				name="supper_time"
 				id="supper_time"
-				use:form={{ validations: ['required'] }}
+				{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.supper_time}
 				<small>{errors.supper_time}</small>
@@ -114,7 +114,7 @@
 				type="password"
 				name="password"
 				id="password"
-				use:form={{ validations: ['required'] }}
+				{@attach form({ validations: ['required'] })}
 			/>
 			{#if errors.password}
 				<small>{errors.password}</small>
@@ -125,7 +125,7 @@
 			<select
 				name="gender"
 				id="gender"
-				use:form={{ validateEvent: 'change', validations: ['required'] }}
+				{@attach form({ validateEvent: 'change', validations: ['required'] })}
 			>
 				<option value="">Select gender</option>
 				<option value="M">Male</option>
@@ -141,7 +141,7 @@
 				type="text"
 				name="email"
 				id="email"
-				use:form={{ validations: ['required', 'email'] }}
+				{@attach form({ validations: ['required', 'email'] })}
 			/>
 			{#if errors.email}
 				<small>{errors.email}</small>
@@ -153,10 +153,10 @@
 				type="file"
 				name="resume"
 				id="resume"
-				use:form={{
+				{@attach form({
 					validateEvent:'change',
 					validations: ['required', 'file-size-mb:3']
-				}}
+				})}
 			/>
 			{#if errors.resume}
 				<small>{errors.resume}</small>
@@ -167,7 +167,7 @@
 			<textarea
 			name="comment"
 			id="comment"
-			use:form={{ validations: ['required'] }}
+			{@attach form({ validations: ['required'] })}
 			></textarea>
 			{#if errors.comment}
 				<small>{errors.comment}</small>
@@ -181,7 +181,7 @@
 						type="radio"
 						name="beverage"
 						value={item.value}
-						use:form={{ validateEvent: 'input', validations: ['required'] }}
+						{@attach form({ validateEvent: 'input', validations: ['required'] })}
 						bind:group={values.beverage}
 					/>
 					{item.label}
@@ -199,7 +199,7 @@
 						type="checkbox"
 						name="favfoods"
 						value={item.value}
-						use:form={{ validateEvent: 'change', validations: ['required'] }}
+						{@attach form({ validateEvent: 'change', validations: ['required'] })}
 						bind:group={values['favfoods']}
 					/>
 					{item.label}
@@ -213,12 +213,12 @@
 			Story:
 			<div
 				contenteditable="true"
-				use:form={{
+				{@attach form({
 				 	validateEvent: 'input',
 					validations: ['required'],
 					name: 'story',
 					html: true
-				}}
+				})}
 			></div>
 			{#if errors.story}
 				<small>{errors.story}</small>
