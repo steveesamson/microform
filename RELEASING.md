@@ -73,6 +73,10 @@ If the check reports a change you have decided is not breaking in practice, reco
 
 `src/routes/+page.md` is generated from `README.md` (`pnpm docs:sync`, also run by `pnpm build`). Edit `README.md` only. `pnpm lint` fails if the page is out of date.
 
+## Checks on every push
+
+The CI workflow ([`ci.yml`](.github/workflows/ci.yml)) runs on pull requests and pushes to `main`: `check`, `lint`, `test` and the build (the docs site and the package, including the check that no `$lib` import is left in `dist/`). It never publishes.
+
 ## One-time setup
 
 - **npm:** on npmjs.com, `@steveesamson/microform` → Settings → Trusted publishing: add GitHub Actions, repository `steveesamson/microform`, workflow `publish.yml`.
