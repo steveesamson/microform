@@ -1,0 +1,1 @@
+import{X as e}from"./Bqw_mG17.js";e();
